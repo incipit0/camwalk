@@ -27,8 +27,9 @@ const model: BuildingDetail = {
         barFence(k, 0.32, l - 0.5, w - 0.32, l - 0.5)
         barFence(k, w - 0.32, 0.5, w - 0.32, l - 0.5, 2.05, 0.2)
         k.box(0.3, 1.62, l - 3.4, 0.012, 0.3, 0.21, '#e9e9e4')
-        cycleRow(k, 1.4, 0.9, l - 1.2, 1.05, (i) => [0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1][i % 11])
-        cycleRow(k, w - 1.4, 0.9, l - 1.2, 1.05, (i) => [0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0][i % 11])
+        // Three hoops to a bay keep the bicycles clear of the posts.
+        cycleRow(k, 1.4, 0.78, 15.28, 0.96, (i) => [0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1][i % 11])
+        cycleRow(k, w - 1.4, 0.78, 15.28, 0.96, (i) => [0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0][i % 11])
       })
     )
     return true

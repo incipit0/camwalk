@@ -5,19 +5,28 @@ import type { P3 } from './stEdmundsShell'
 
 // Stonework of the 1916 chapel at St Edmund's College. Every opening is a
 // real recess: a flush dressed frame with toothed jambs, a moulded splay,
-// cusped tracery and glass 20 cm behind the brick face. Local +Z is outdoors.
+// branching tracery and glass 10 to 20 cm behind the brick face. Local +Z is
+// outdoors.
 export const chapelStone = 'portland:#efe5cf'
 const shaded = 'portland:#cfc4aa',
   weathered = 'portland:#a9a290',
   came = 'metal:#3b3e40'
 
 /** Clear width between the jambs, sill, springing, height above it and pitch at the crown. */
-export type Arch = { w: number; sill: number; spring: number; rise: number; slope: number }
+export type Arch = {
+  w: number
+  sill: number
+  spring: number
+  rise: number
+  slope: number
+  /** Facets in half the arch. */
+  steps?: number
+}
 
 // A four-centred arch reads as a tight haunch running into a nearly
 // straight crown. The same parameters give matching points on each order.
-function arc({ w, sill, spring, rise, slope }: Arch): Vec2[] {
-  const n = rise ? 7 : 1
+function arc({ w, sill, spring, rise, slope, steps = 7 }: Arch): Vec2[] {
+  const n = rise ? steps : 1
   const half = Array.from({ length: n }, (_, i): Vec2 => {
     const t = i / n,
       s = 1 - t
@@ -44,18 +53,57 @@ const grow = (a: Arch, d: number): Arch => ({
   rise: a.rise && a.rise + d,
   spring: a.spring + (a.rise ? 0 : d),
 })
+/** Height of the arch above any point between its jambs. */
+function soffit(o: Arch) {
+  const ring = arc(o).slice(1, -1)
+  return (x: number) => {
+    const u = Math.max(-o.w / 2, Math.min(o.w / 2, x))
+    for (let i = 1; i < ring.length; i++) {
+      const [a, p] = ring[i - 1],
+        [b, q] = ring[i]
+      if (u <= b) return b - a < 1e-6 ? q : p + ((q - p) * (u - a)) / (b - a)
+    }
+    return o.spring
+  }
+}
+
+/** Anticlockwise triangles of a flat outline with holes. */
+export function triangles(outline: Vec2[], holes: Vec2[][] = []): [Vec2, Vec2, Vec2][] {
+  const rings = [outline, ...holes].map((ring) => ring.map((p) => new Vector2(...p)))
+  const flat = [outline, ...holes].flat()
+  return ShapeUtils.triangulateShape(rings[0], rings.slice(1)).flatMap((ids) => {
+    const [a, b, c] = ids.map((i) => flat[i])
+    const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    if (Math.abs(turn) < 1e-9) return []
+    return [turn > 0 ? [a, b, c] : [a, c, b]]
+  })
+}
 
 /** Flat wall with openings, triangulated in the local wall plane. */
 export function cutFace(k: Kit, outline: Vec2[], holes: Vec2[][], finish: string, z = 0) {
-  const rings = [outline, ...holes].map((ring) => ring.map((p) => new Vector2(...p)))
-  const flat = rings.flat()
-  for (const ids of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) {
-    const [a, b, c] = ids.map((i) => flat[i])
-    const turn = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-    if (Math.abs(turn) < 1e-9) continue
-    const [p, q, r] = turn > 0 ? [a, b, c] : [a, c, b]
-    k.tri([p.x, p.y, z], [q.x, q.y, z], [r.x, r.y, z], finish)
+  for (const [p, q, r] of triangles(outline, holes)) k.tri([...p, z], [...q, z], [...r, z], finish)
+}
+
+/** Skin through rings of corners. at(j, i) must repeat after `sides`. Several finishes make a mottled face. */
+export function skin(
+  k: Kit,
+  rings: number,
+  sides: number,
+  at: (j: number, i: number) => P3,
+  ...finish: string[]
+) {
+  const face = (a: P3, b: P3, c: P3, n: number) => {
+    const [p, q] = [b, c].map((v) => v.map((n, i) => n - a[i]))
+    const area = Math.hypot(p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+    if (area > 1e-7) k.tri(a, b, c, finish[n % finish.length])
   }
+  for (let j = 1; j < rings; j++)
+    for (let i = 0; i < sides; i++) {
+      const p = at(j - 1, i),
+        r = at(j, i + 1)
+      face(p, at(j - 1, i + 1), r, 5 * i + 3 * j)
+      face(p, r, at(j, i), 7 * i + 2 * j + 1)
+    }
 }
 
 /** Solid of constant section in the wall plane, from z0 (back) to z1 (front). */
@@ -97,8 +145,9 @@ export type Opening = Arch & {
   splay: number
   /** Extra reach of alternate jamb stones. */
   tooth: number
-  /** Rectangular leading, as columns and rows in each light. */
-  leads?: Vec2
+  /** Panes across each light, for clear glass in rectangular leading. */
+  panes?: number
+  glass?: string
 }
 
 /** Outline to remove from the brickwork, in the same wall frame. */
@@ -135,73 +184,89 @@ function surround(k: Kit, o: Arch, frame: number, splay: number, tooth: number, 
 
 export function chapelWindow(k: Kit, o: Opening) {
   k.at(o.x, 0, 0, 0, () => {
-    const { w, sill, spring, rise, lights, frame, splay } = o
+    const { w, sill, spring, rise, slope, lights, frame, splay } = o
     // Narrow lights sit nearer the face, so they still read obliquely.
-    const zs = w < 0.7 ? -0.098 : -0.115,
-      zg = w < 0.7 ? -0.145 : -0.19
+    const zs = w < 0.7 ? -0.075 : -0.115,
+      zg = w < 0.7 ? -0.11 : -0.19
     surround(k, o, frame, splay, o.tooth, zg)
     const full = w + 2 * (splay + frame)
     k.box(0, sill - 0.055, -0.04, full + 0.02, 0.13, 0.25, weathered, 0.21)
-    const top = spring + rise
-    k.box(0, (sill + top) / 2, zg - 0.012, w, top - sill, 0.024, o.leads ? 'glass:#6d7c86' : 'leaded:#5a6672')
-    const crownRing = arc(o)
-    const crown = (x: number) => {
-      for (let i = 2; i < crownRing.length - 1; i++) {
-        const [a, p] = crownRing[i - 1],
-          [b, q] = crownRing[i]
-        if (x <= b) return b - a < 1e-6 ? q : p + ((q - p) * (x - a)) / (b - a)
-      }
-      return spring
-    }
-    const pitch = w / lights,
-      bar = Math.min(0.085, pitch * 0.17)
+    const crown = soffit(o)
+    const bar = Math.min(0.11, (w / lights) * 0.24),
+      clear = (w - (lights - 1) * bar) / lights
+    cutFace(k, arc(o), [], o.panes ? 'glass:#2b3033' : 'leaded:#5a6672', zg)
     for (let j = 1; j < lights; j++) {
-      const x = (j - lights / 2) * pitch,
-        h = crown(x) - sill
-      k.box(x, sill + h / 2, zs - 0.026, bar, h, 0.1, chapelStone)
-      k.box(x, sill + h / 2, zs + 0.03, bar * 0.45, h, 0.03, chapelStone)
+      // Chamfered mullion, running up into the main arch.
+      const x = j * (clear + bar) - bar / 2 - w / 2,
+        section: Vec2[] = [
+          [-bar / 2, zg],
+          [-bar / 2, zs - 0.012],
+          [-bar * 0.2, zs + 0.03],
+          [bar * 0.2, zs + 0.03],
+          [bar / 2, zs - 0.012],
+          [bar / 2, zg],
+        ]
+      const top = crown(x) + 0.02
+      for (let i = 1; i < section.length; i++) {
+        const [[a, p], [b, q]] = [section[i - 1], section[i]]
+        const tint = i === 1 || i === 5 ? shaded : chapelStone
+        k.tri([x + a, sill, p], [x + b, sill, q], [x + b, top, q], tint)
+        k.tri([x + a, sill, p], [x + b, top, q], [x + a, top, p], tint)
+      }
     }
-    // Heads of the lights. Cusps bite into a pointed arch, and the cut
-    // stone fills everything between that edge and the main arch.
     for (let j = 0; j < lights; j++) {
-      const c = (j + 0.5 - lights / 2) * pitch,
-        r = pitch / 2
-      const foot = rise ? Math.min(crown(c - r + 0.001), crown(c + r - 0.001)) - r * 0.35 : top - r * 1.25
-      const tip = (rise ? Math.min(crown(c), top) : top) - 0.055
-      const n = 12
-      const lower = (s: number) => {
-        const a = Math.abs(s)
-        const cusp = 0.15 * r * Math.max(0, 1 - Math.abs(a - 0.56) / 0.2)
-        return foot + (tip - foot) * (1 - a ** 1.75) - cusp
+      const c = clear / 2 + j * (clear + bar) - w / 2
+      // Each light has its own low head. A stone bar follows it and leaves
+      // open eyelets wherever the main arch stands well above.
+      const head = clear * (rise ? 0.9 * slope : 0.62)
+      const foot = Math.min(
+        crown(c) - (rise ? 0.1 : 0.07) - head,
+        crown(c - clear / 2 + 0.012),
+        crown(c + clear / 2 - 0.012)
+      )
+      const light: Arch = {
+        w: clear,
+        sill,
+        spring: foot,
+        rise: head,
+        slope: slope || 0.7,
+        steps: Math.min(5, o.steps ?? 5),
       }
-      for (let i = 0; i < n; i++) {
-        const s = (i / n) * 2 - 1,
-          t = ((i + 1) / n) * 2 - 1
-        const a = c + s * r,
-          b = c + t * r,
-          ya = lower(s),
-          yb = lower(t)
-        const A: P3 = [a, ya, zs],
-          B: P3 = [b, yb, zs],
-          C: P3 = [b, Math.max(yb, crown(b)), zs],
-          D: P3 = [a, Math.max(ya, crown(a)), zs]
-        k.tri(A, B, C, chapelStone)
-        k.tri(A, C, D, chapelStone)
-        k.tri([a, ya, zg], [b, yb, zg], B, shaded)
-        k.tri([a, ya, zg], B, A, shaded)
+      const inner = arc(light)
+        .slice(1, -1)
+        .map(([x, y]): Vec2 => [c + x, y])
+      const outer = arc(grow(light, 0.05))
+        .slice(1, -1)
+        .map(([x, y]): Vec2 => {
+          const main = crown(c + x)
+          return [c + x, rise && main - y > 0.06 ? y : main + 0.02]
+        })
+      band(k, inner, zs, outer, zs, chapelStone)
+      band(k, inner, zg, inner, zs, shaded)
+      if (!o.panes) continue
+      const tip = foot + head,
+        quarry = 0.155
+      cutFace(k, [[c - clear / 2, sill], ...inner, [c + clear / 2, sill]], [], o.glass!, zg + 0.004)
+      const lead = (x: number, y: number, a: number, b: number) => {
+        const ring = [
+          [x - a, y - b],
+          [x + a, y - b],
+          [x + a, y + b],
+          [x - a, y + b],
+        ].map(([u, v]): P3 => [u, v, zg + 0.012])
+        k.tri(ring[0], ring[1], ring[2], came)
+        k.tri(ring[0], ring[2], ring[3], came)
       }
-      if (!o.leads) continue
-      const [cols, rows] = o.leads
-      for (let i = 1; i < cols; i++)
-        k.box(c + (i / cols - 0.5) * pitch, (sill + tip) / 2, zg + 0.004, 0.011, tip - sill, 0.012, came)
-      for (let i = 1; i < rows; i++)
-        k.box(c, sill + ((tip - sill) * i) / rows, zg + 0.005, pitch - bar, 0.011, 0.012, came)
+      for (let i = 1; i < o.panes; i++)
+        lead(c + (i / o.panes - 0.5) * clear, (sill + tip) / 2, 0.006, (tip - sill) / 2)
+      for (let y = sill + quarry; y < tip - 0.03; y += quarry) lead(c, y, clear / 2, 0.006)
     }
   })
 }
 
-const oak = '#4b3426',
-  dark = '#33241b',
+const oak = '#46301f',
+  edge = '#6d4e38',
+  dark = '#2d1f17',
   iron = 'metal:#2c2926'
 
 /** Porch doorway. y0 is the threshold, w and rise describe the oak leaf. */
@@ -220,37 +285,45 @@ export function chapelDoor(k: Kit, o: Arch) {
   // Bases of the two moulded orders.
   for (const s of [-1, 1]) k.box(s * (o.w / 2 + 0.07), o.sill + 0.1, -0.075, 0.15, 0.2, 0.2, chapelStone)
   k.box(0, (o.sill + top) / 2, zb - 0.03, o.w, top - o.sill, 0.06, oak)
-  const ring = arc(o)
-  const crown = (x: number) => {
-    for (let i = 2; i < ring.length - 1; i++) {
-      const [a, p] = ring[i - 1],
-        [b, q] = ring[i]
-      if (x <= b) return b - a < 1e-6 ? q : p + ((q - p) * (x - a)) / (b - a)
-    }
-    return o.spring
-  }
-  // Traceried oak leaf. Six panels between moulded muntins, small cusped
-  // heads on the lock rail and again under the arch.
-  const n = 6,
-    pitch = o.w / n,
-    rail = o.sill + 1.42
+  const crown = soffit(o)
+  // Traceried oak leaf. Five panels between pale-edged muntins, with cusped
+  // heads at the lock rail, two tiers of tracery above and a carved band.
+  const n = 5,
+    pitch = (o.w - 0.06) / n,
+    rail = o.sill + 1.42,
+    z = zb + 0.004
   for (let i = 0; i <= n; i++) {
-    const x = (i - n / 2) * pitch
-    const h = crown(Math.max(-o.w / 2 + 0.02, Math.min(o.w / 2 - 0.02, x))) - o.sill
-    k.box(x, o.sill + h / 2, zb + 0.013, 0.036, h, 0.032, dark)
+    const x = (i - n / 2) * pitch,
+      stile = i % n === 0
+    const h = crown(stile ? x * 0.96 : x) - o.sill
+    k.box(x, o.sill + h / 2, zb + 0.012, stile ? 0.06 : 0.026, h, stile ? 0.02 : 0.036, stile ? dark : edge)
   }
-  for (const y of [o.sill + 0.17, rail + 0.075]) k.box(0, y, zb + 0.012, o.w, 0.034, 0.03, dark)
   for (let i = 0; i < n; i++) {
-    const c = (i + 0.5 - n / 2) * pitch
-    for (const y of [rail, Math.min(rail + 0.5, crown(c) - 0.09)])
+    const c = (i + 0.5 - n / 2) * pitch,
+      r = pitch / 2 - 0.012
+    // Spandrels cut back to an ogee point over each panel.
+    const cusps = (y: number, x: number, half: number, h: number) => {
       for (const s of [-1, 1]) {
-        const e: P3 = [c + (s * pitch) / 2, y - 0.075, zb + 0.022],
-          f: P3 = [c + (s * pitch) / 2, y + 0.06, zb + 0.022],
-          g: P3 = [c, y + 0.06, zb + 0.022]
-        k.tri(...(s > 0 ? ([e, f, g] as const) : ([e, g, f] as const)), dark)
+        const at = (u: number, v: number): P3 => [x + s * u * half, y + v * h, z + 0.008]
+        k.tri(at(1, -0.9), at(1, 0.35), at(0.62, 0), dark)
+        k.tri(at(0.62, 0), at(1, 0.35), at(0, 0.35), dark)
+        k.tri(at(1, 0.35), at(0.16, 0.5), at(0, 0.35), dark)
+        k.tri(at(0.16, 0.5), at(0, 1.1), at(0, 0.35), dark)
+      }
+    }
+    const high = crown(c) - 0.035
+    cusps(rail, c, r, 0.085)
+    k.box(c, (rail + 0.1 + high) / 2, z + 0.006, 0.014, high - rail - 0.1, 0.014, dark)
+    for (const y of [rail + 0.27, high - 0.06]) for (const s of [-1, 1]) cusps(y, c + (s * r) / 2, r / 2, 0.06)
+    // Quatrefoil in the band over the kick rail.
+    k.box(c, o.sill + 0.25, z + 0.002, 2 * r, 0.13, 0.012, dark)
+    for (const s of [-1, 1])
+      for (const t of [-1, 1]) {
+        const at = (u: number, v: number): P3 => [c + u * r, o.sill + 0.25 + v * 0.06, z + 0.012]
+        k.tri(at(0, 0), at(s * 0.86, t * 0.35), at(s * 0.35, t * 0.86), oak)
       }
   }
-  k.box(0, o.sill + 0.085, zb + 0.02, o.w, 0.15, 0.022, iron)
+  k.box(0, o.sill + 0.09, zb + 0.012, o.w, 0.17, 0.024, '#241c18')
   k.box(0.37, o.sill + 1.02, zb + 0.032, 0.07, 0.2, 0.02, iron)
   for (let i = 0; i < 8; i++) {
     const p = (a: number): P3 => [0.37 + 0.052 * Math.sin(a), o.sill + 0.99 + 0.052 * Math.cos(a), zb + 0.056]
@@ -259,25 +332,81 @@ export function chapelDoor(k: Kit, o: Arch) {
   k.box(0, o.sill - 0.03, -0.08, o.w + 0.36, 0.08, 0.36, weathered)
 }
 
-/** Eight looped petals on a tapering shaft. Origin at the apex of the coping. */
+/** Three leaf arms and four heart-shaped loops on a flared shaft. Origin at the apex of the coping. */
 export function wheelCross(k: Kit) {
   const tone = 'portland:#8f8873'
-  k.box(0, 0.06, 0, 0.36, 0.24, 0.4, chapelStone)
-  k.cyl(0, 0.25, 0, 0.1, 0.17, 0.18, tone, 8)
-  k.cyl(0, 0.42, 0, 0.055, 0.1, 0.18, tone, 8)
-  const y0 = 0.74,
-    steps = 7
-  for (let j = 0; j < 8; j++) {
-    const a = (j * Math.PI) / 4
-    const p = (i: number): P3 => {
-      const t = (i / steps) * 2 * Math.PI
-      const r = 0.2 - 0.155 * Math.cos(t),
-        s = 0.088 * Math.sin(t) * (0.55 + r * 1.75)
-      return [r * Math.sin(a) + s * Math.cos(a), y0 + r * Math.cos(a) - s * Math.sin(a), 0]
-    }
-    for (let i = 0; i < steps; i++) k.rod(...p(i), ...p(i + 1), 0.029, tone, 4)
-  }
-  k.cyl(0, y0, 0, 0.066, 0.066, 0.1, tone, 8, Math.PI / 2)
+  k.box(0, 0.06, 0, 0.36, 0.24, 0.4, weathered)
+  const bell = [
+    [0.18, 0.2],
+    [0.25, 0.185],
+    [0.3, 0.15],
+    [0.35, 0.115],
+    [0.43, 0.095],
+    [0.62, 0.07],
+    [0.8, 0.045],
+  ]
+  skin(
+    k,
+    bell.length,
+    8,
+    (j, i) => {
+      const t = ((i + 0.5) * Math.PI) / 4
+      return [bell[j][1] * Math.sin(t), bell[j][0], bell[j][1] * Math.cos(t)]
+    },
+    tone
+  )
+  const hub = 0.76
+  // Turn a point r out along a spoke and s across it into the wall plane.
+  const spoke = (a: number, r: number, s: number, z: number): P3 => [
+    r * Math.sin(a) + s * Math.cos(a),
+    hub + r * Math.cos(a) - s * Math.sin(a),
+    z,
+  ]
+  const arm = [
+    [0, 0.03, 0.05],
+    [0.22, 0.05, 0.055],
+    [0.31, 0.064, 0.06],
+    [0.36, 0.042, 0.045],
+    [0.395, 0, 0],
+  ]
+  for (const a of [-Math.PI / 2, 0, Math.PI / 2])
+    skin(
+      k,
+      arm.length,
+      4,
+      (j, i) => {
+        const t = (i * Math.PI) / 2,
+          [r, w, d] = arm[j]
+        return spoke(a, r, w * Math.sin(t), d * Math.cos(t))
+      },
+      tone
+    )
+  const half: Vec2[] = [
+    [0.15, 0.034],
+    [0.24, 0.066],
+    [0.295, 0.088],
+    [0.333, 0.086],
+    [0.349, 0.055],
+    [0.34, 0.022],
+  ]
+  const loop: Vec2[] = [[0.075, 0], ...half, [0.322, 0], ...half.map(([r, s]): Vec2 => [r, -s]).reverse()]
+  const m = loop.length
+  for (const q of [1, 3, 5, 7])
+    skin(
+      k,
+      m + 1,
+      4,
+      (j, i) => {
+        const [r, s] = loop[j % m],
+          [a, b] = loop[(j + m - 1) % m],
+          [c, d] = loop[(j + 1) % m]
+        const l = Math.hypot(c - a, d - b),
+          t = (i * Math.PI) / 2,
+          out = 0.043 * Math.sin(t)
+        return spoke((q * Math.PI) / 4, r + ((d - b) * out) / l, s - ((c - a) * out) / l, 0.055 * Math.cos(t))
+      },
+      tone
+    )
 }
 
 /** Cast-iron rainwater pipe with its hopper, on the face of a wall. */

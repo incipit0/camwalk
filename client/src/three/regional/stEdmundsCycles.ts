@@ -20,11 +20,11 @@ const paints = [
   '#b4552c',
 ]
 
-/** About 240 triangles. Wheels stand on y = 0 and the front points along +X. */
+/** About 300 triangles. Wheels stand on y = 0 and the front points along +X. */
 export function lightBicycle(k: Kit, seed: number) {
   const paint = 'enamel:' + paints[seed % paints.length]
   const radius = 0.335,
-    n = 12
+    n = 16
   for (const x of [-0.52, 0.53]) {
     const at = (i: number, r: number, z: number): P3 => {
       const t = (i / n) * Math.PI * 2 + seed
@@ -51,30 +51,31 @@ export function lightBicycle(k: Kit, seed: number) {
     for (let i = 0; i < 3; i++)
       quad(
         k,
-        at(i * 2, 0.31, 0.004),
-        at(i * 2, 0.31, -0.004),
-        at(i * 2 + 6, 0.31, -0.004),
-        at(i * 2 + 6, 0.31, 0.004),
+        at((i / 6) * n, 0.31, 0.004),
+        at((i / 6) * n, 0.31, -0.004),
+        at((i / 6 + 0.5) * n, 0.31, -0.004),
+        at((i / 6 + 0.5) * n, 0.31, 0.004),
         '#9b9d9e'
       )
   }
   const crank: P3 = [-0.09, 0.29, 0],
-    seat: P3 = [-0.24, 0.8, 0],
-    head: P3 = [0.34, 0.83, 0],
+    seat: P3 = [-0.255, 0.85, 0],
+    bar: P3 = [0.303, 0.97, 0],
     rear: P3 = [-0.52, radius, 0]
   const tube = (a: P3, b: P3, r = 0.015, finish = paint) => k.rod(...a, ...b, r, finish, 4)
   tube(crank, seat)
   if (seed % 4 === 1) tube([-0.13, 0.43, 0], [0.36, 0.76, 0])
-  else tube([-0.22, 0.75, 0], [0.33, 0.8, 0])
+  else tube([-0.22, 0.75, 0], [0.36, 0.8, 0])
   tube(crank, [0.37, 0.72, 0], 0.018)
   tube(rear, [-0.22, 0.74, 0], 0.011)
   tube(rear, crank, 0.011)
-  tube([0.53, radius, 0], [0.31, 0.95, 0], 0.013)
-  tube([0.33, 0.97, -0.27], [0.33, 0.97, 0.27], 0.012, black)
+  tube([0.53, radius, 0], bar, 0.013)
+  tube([bar[0], bar[1], -0.27], [bar[0], bar[1], 0.27], 0.012, black)
   k.box(-0.27, 0.87, 0, 0.25, 0.055, 0.13, black)
   k.box(-0.09, 0.29, 0.03, 0.17, 0.17, 0.012, '#77797a', 0, 0, 0.6)
-  if (seed % 3 === 0) k.box(-0.54, 0.73, 0, 0.36, 0.025, 0.13, black)
-  if (seed % 7 === 2) k.box(0.55, 0.86, 0, 0.26, 0.2, 0.32, '#6b5038')
+  // The rack meets the seat stays. The basket hangs from the handlebar.
+  if (seed % 3 === 0) k.box(-0.47, 0.73, 0, 0.5, 0.025, 0.13, black)
+  if (seed % 7 === 2) k.box(0.462, 0.86, 0, 0.295, 0.2, 0.32, '#6b5038')
 }
 
 /** One hoop, with up to two bicycles leaning against it, along local X. */

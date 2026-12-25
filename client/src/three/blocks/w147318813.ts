@@ -13,11 +13,11 @@ import {
   wheelCross,
   type Opening,
 } from '../regional/stEdmundsChapelStone'
-import { axis, chapelTerrace, floor, porchFace } from '../regional/stEdmundsChapelTerrace'
+import { axis, chapelTerrace, floor, porchFace, porchPlanters } from '../regional/stEdmundsChapelTerrace'
 import { collegeYaw, panel } from '../regional/stEdmundsShell'
 import type { BuildingDetail } from './types'
 
-// St Edmund's College Chapel, consecrated in 1916. Red brick with stone
+// St Edmund's College Chapel, opened and blessed in 1916. Red brick with stone
 // dressings: a tall nave between lean-to aisles, with a gabled porch facing
 // the lawn. The plan is drawn in college grid metres from its north-west
 // corner. Heights follow the 1 m survey and the south front is scaled from
@@ -57,10 +57,21 @@ const southWindow: Opening = {
   frame: 0.16,
   splay: 0.1,
   tooth: 0.13,
-  leads: [3, 7],
+  panes: 4,
+  glass: 'glass:#5d6a73',
 }
 const aisleWindow: Opening = { ...small, x: 0, w: 1, sill: 2.3, spring: 2.92, rise: 0.4, slope: 0.42 }
-const porchWindow: Opening = { ...small, x: 0, w: 0.58, sill: 1.42, spring: 2.02, rise: 0.33, slope: 0.6 }
+const porchWindow: Opening = {
+  ...small,
+  x: 0,
+  w: 0.58,
+  sill: 1.42,
+  spring: 2.02,
+  rise: 0.33,
+  slope: 0.6,
+  panes: 3,
+  glass: 'glass:#343a3b',
+}
 const clerestory: Opening = {
   ...small,
   x: 0,
@@ -71,6 +82,7 @@ const clerestory: Opening = {
   slope: 0.75,
   frame: 0.12,
   tooth: 0.06,
+  steps: 4,
 }
 const squareLight: Opening = { ...small, x: 0, w: 0.6, sill: 2.72, spring: 3.62, rise: 0, slope: 0 }
 // Positions along the west side, scaled from the oblique college photograph.
@@ -78,25 +90,20 @@ const aisleLights = [7.7, 10.6, 13.4],
   upperLights = [4.7, 8.7, 12.2],
   vestry = 5.6 // the parapet steps up over the last bay to the north
 
-function strip(k: Kit, ring: Vec2[], thickness: number, depth: number, finish: string, z: number) {
-  for (let i = 1; i < ring.length; i++) {
-    const [a, b] = ring[i - 1],
-      [c, d] = ring[i]
-    const w = Math.hypot(c - a, d - b),
-      t = Math.atan2(d - b, c - a)
-    k.box(
-      (a + c) / 2 - (Math.sin(t) * thickness) / 2,
-      (b + d) / 2 + (Math.cos(t) * thickness) / 2,
-      z,
-      w + 0.03,
-      thickness,
-      depth,
-      finish,
-      0,
-      0,
-      t
-    )
-  }
+/** Coping along a line in the wall plane, drawn left to right and mitred at each bend. */
+function strip(k: Kit, line: Vec2[], thickness: number, depth: number, finish: string, z: number) {
+  const way = line.slice(1).map(([x, y], i): Vec2 => {
+    const [a, b] = line[i],
+      d = Math.hypot(x - a, y - b)
+    return [(x - a) / d, (y - b) / d]
+  })
+  const upper = line.map(([x, y], i): Vec2 => {
+    const [a, b] = way[Math.max(0, i - 1)],
+      [c, d] = way[Math.min(way.length - 1, i)]
+    const t = thickness / (1 + a * c + b * d)
+    return [x - (b + d) * t, y + (a + c) * t]
+  })
+  prism(k, [...line, ...upper.reverse()], z - depth / 2, z + depth / 2, finish)
 }
 
 // Coped parapet, shaped kneelers and cross at either end of the nave.
@@ -117,6 +124,25 @@ function gable(k: Kit, window: Opening, low: number) {
     brick
   )
   chapelWindow(k, window)
+  strip(
+    k,
+    [
+      [-run, foot],
+      [0, coping],
+      [run, foot],
+    ],
+    0.13,
+    0.5,
+    cope,
+    -0.17
+  )
+  // Pale stone under the point of the coping.
+  k.tri(
+    [-0.19, coping - 0.19 * pitch, 0.006],
+    [0.19, coping - 0.19 * pitch, 0.006],
+    [0, coping, 0.006],
+    chapelStone
+  )
   for (const s of [-1, 1]) {
     // Inner face of the parapet, visible above the tiles.
     const x = s * half
@@ -138,22 +164,6 @@ function gable(k: Kit, window: Opening, low: number) {
       [0.36, 0.7],
       [0, 0.7],
     ])
-    strip(
-      k,
-      s < 0
-        ? [
-            [-run, foot],
-            [0, coping],
-          ]
-        : [
-            [0, coping],
-            [run, foot],
-          ],
-      0.13,
-      0.5,
-      cope,
-      -0.17
-    )
     const block = (points: Vec2[], back: number, front: number, finish: string) =>
       prism(
         k,
@@ -242,16 +252,18 @@ function aisle(k: Kit, side: -1 | 1, low: number) {
   const width = Math.abs(inner - outer)
   const line = sweep(width).map(([d, y]): Vec2 => [outer - side * d, y])
   const outline: Vec2[] = [[outer, low], ...line, [inner, low]]
+  // The coping laps the return at the corner and dies into the nave wall.
+  const lap = [[outer + side * 0.08, top], ...line.slice(1, -1), [inner - side * 0.06, 5.045]] as Vec2[]
   const lit: Opening = { ...aisleWindow, x: axis + side * 4.24 }
   k.at(0, 0, aisleSouth, S, () => {
     cutFace(k, outline, [reveal(lit)], brick)
     chapelWindow(k, lit)
-    strip(k, side < 0 ? line : line.slice().reverse(), 0.1, 0.42, cope, -0.13)
+    strip(k, side < 0 ? lap : lap.slice().reverse(), 0.1, 0.42, cope, -0.13)
   })
   k.at(0, 0, aisleNorth, N, () => {
     const back = (ring: Vec2[]) => ring.map(([x, y]): Vec2 => [-x, y])
     cutFace(k, back(outline), [], brick)
-    strip(k, side < 0 ? back(line).reverse() : back(line), 0.1, 0.42, cope, -0.13)
+    strip(k, side < 0 ? back(lap).reverse() : back(lap), 0.1, 0.42, cope, -0.13)
   })
   k.at(outer, 0, 0, side < 0 ? W : E, () => {
     // Wall space: north to south on the west side, south to north on the east.
@@ -339,6 +351,26 @@ function naveSides(k: Kit, low: number) {
     })
 }
 
+function porchLantern(k: Kit, x: number, y: number) {
+  const z = 0.17,
+    glow = 'light:#f0dcae'
+  // Glazed body tapering down to a drop finial, under a pyramid cap.
+  const pane = (i: number, r: number, v: number): [number, number, number] => {
+    const t = ((i + 0.5) * Math.PI) / 2
+    return [x + r * Math.sin(t), y + v, z + r * Math.cos(t)]
+  }
+  for (let i = 0; i < 4; i++) {
+    k.tri(pane(i, 0.07, 0), pane(i + 1, 0.07, 0), pane(i + 1, 0.105, 0.18), glow)
+    k.tri(pane(i, 0.07, 0), pane(i + 1, 0.105, 0.18), pane(i, 0.105, 0.18), glow)
+    k.rod(...pane(i, 0.074, -0.01), ...pane(i, 0.11, 0.19), 0.009, gutter, 6)
+  }
+  k.cyl(x, y + 0.235, z, 0.03, 0.15, 0.1, gutter, 4, 0, Math.PI / 4)
+  k.box(x, y - 0.015, z, 0.11, 0.025, 0.11, gutter)
+  k.rod(x, y - 0.1, z, x, y - 0.02, z, 0.016, gutter, 6)
+  k.box(x, y + 0.31, z / 2, 0.07, 0.07, z + 0.06, gutter)
+  k.box(x, y + 0.3, 0.015, 0.1, 0.2, 0.03, gutter)
+}
+
 function porch(k: Kit, low: number) {
   const w = 2.2,
     top = 3.16,
@@ -355,19 +387,16 @@ function porch(k: Kit, low: number) {
   k.at(axis, 0, porchFace, S, () => {
     cutFace(k, [[-w, low], ...line, [w, low]], [doorReveal(door)], paler)
     chapelDoor(k, door)
-    strip(k, line.slice(0, 3), 0.1, 0.4, cope, -0.13)
-    strip(k, line.slice(2), 0.1, 0.4, cope, -0.13)
-    k.box(0, peak + 0.07, -0.13, 0.17, 0.13, 0.4, cope)
-    k.box(0, 3.35, -0.3, 2 * w - 0.3, 0.42, 0.02, paler)
-    // Notice case and the swan-neck lamp over the doorway.
+    strip(k, [[-w - 0.07, top], ...line.slice(1, -1), [w + 0.07, top]], 0.1, 0.4, cope, -0.13)
+    // Back of the parapet, above the lead.
+    cutFace(k, [[-w, 3], ...line, [w, 3]], [], paler, -0.3)
+    // Notice case, and the black lantern that replaced a white lamp after 2019.
     k.box(1.39, floor + 1.38, 0.035, 0.5, 0.72, 0.07, '#33261e')
     k.box(1.39, floor + 1.38, 0.074, 0.4, 0.61, 0.012, '#cfd3d2')
     k.box(1.39, floor + 1.42, 0.083, 0.29, 0.43, 0.006, '#f2f0e8')
     k.box(1.39, floor + 1.755, 0.055, 0.56, 0.035, 0.12, '#33261e')
-    k.rod(0, 3.14, 0, 0, 3.2, 0.15, 0.013, 'enamel:#d9d6ca', 6)
-    k.rod(0, 3.2, 0.15, 0, 3.08, 0.22, 0.013, 'enamel:#d9d6ca', 6)
-    k.cyl(0, 3.03, 0.22, 0.03, 0.115, 0.12, 'enamel:#eceade', 12)
-    k.ball(0, 2.96, 0.22, 0.045, 0.05, 0.045, '#f4ecd2')
+    porchLantern(k, 0, 2.95)
+    porchPlanters(k)
   })
   for (const side of [-1, 1] as const)
     k.at(side < 0 ? l : r, 0, 0, side < 0 ? W : E, () => {
@@ -422,7 +451,7 @@ function porch(k: Kit, low: number) {
 const model: BuildingDetail = {
   id: 'w147318813',
   name: 'St Edmund’s College Chapel',
-  aliases: ['St Edmund’s Chapel', 'College Chapel'],
+  aliases: ['St Edmund’s Chapel'],
   view: [-610.6, -976.4, -605.9, -990.6, 4.1],
   wall: brick,
   roof: tile,

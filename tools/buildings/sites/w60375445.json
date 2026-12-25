@@ -3,12 +3,12 @@
     {
       "name": "South range, drive front",
       "source": "https://commons.wikimedia.org/wiki/File:Norfolk_Building_2.jpg",
-      "windows": "Photographs by DroitetLiberté, 17 September 2019, CC BY-SA 4.0: Norfolk Building, Norfolk Building 2, Norfolk Building 3 and Norfolk and Chapel. Ten gables from west to east: small, large with Door A, two small, large with Door B, two small, a twin gable with two round-arched windows, small, and the tile-hung east gable. White sashes two panes wide and four high, single or in mullioned pairs, with shouldered buff stone lintels. Some ground-floor windows have white bars."
+      "windows": "Photographs by DroitetLiberté, 17 September 2019, CC BY-SA 4.0: Norfolk Building, Norfolk Building 2, Norfolk Building 3 and Norfolk and Chapel. Ten gables from west to east: small, large with Door A, two small, large with Door B, two small, a twin gable with two round-arched windows, small, and the tile-hung east gable. White sashes two panes wide and four high, single or in mullioned pairs, with shouldered buff stone lintels. White bars cover the ground-floor windows of the first, second, fifth and sixth gables. The brick is a dark plum brown as far as the sixth gable, redder in the seventh and orange from the twin gable eastwards."
     },
     {
       "name": "Doors A and B",
       "source": "https://commons.wikimedia.org/wiki/File:Norfolk123.jpg",
-      "windows": "Undated photograph by Ryanruff, public domain, with StEdmundsCollege1 by the same author, 5 October 2009. Pointed stone arch, plank doors with strap hinges, painted letter and painted arms above Door B. Norfolk and Chapel (2019) shows Door A with its dark doors, lantern and blank stone tablet."
+      "windows": "Undated photograph by Ryanruff, public domain, with StEdmundsCollege1 by the same author, 5 October 2009. Pointed stone arch, plank doors with strap hinges, painted letter and painted arms above Door B. Norfolk and Chapel (2019) shows Door A with its dark doors, lantern and blank stone tablet. Norfolk Building 3 (2019) shows the same dark doors and black lantern at Door B, where the 2009 photograph has red-brown doors and a white lamp. The model follows 2019."
     },
     {
       "name": "East end and Okinaga Tower",
@@ -44,14 +44,15 @@
   "issues": [
     "Measured: plan from OpenStreetMap way 60375445. Ridges, eaves, flat roofs, gable positions and stacks from the Environment Agency 1 m surface model, registered to the outline within about 0.7 m. Main levels above the floor: range gutters 7.4 m and ridge 11.7 m, wing eaves 9.5 m and ridge 13.8 m, stair block 17.7 m, tower eaves 18.6 m and apex 20 m.",
     "Scaled from photographs: windows, doors, string courses, verges, bands, bays and buttresses. Expect errors of about 0.1 to 0.3 m on the drive front and up to 0.5 m on the wing and tower.",
-    "Rear of the south range: only the part east of about 20 m from the west end is photographed, and only at a steep angle. The western gables repeat the front. No rear door is recorded, so paired sashes stand in their place.",
+    "Rear of the south range: only the part east of about 20 m from the west end is photographed, and only at a steep angle. The western gables repeat the front. Its brick tint is an estimate between the two front colours. No rear door is recorded, so paired sashes stand in their place.",
     "North end of the wing: no photograph found. The hipped roof and low lean-to follow the surface model and aerial photograph. One small window on each of the upper two floors is assumed.",
     "Garden link: the west end is photographed. The row of four windows on its north side, roof finish and parapet detail are estimates.",
     "Garden side of the wing: the outside stair is modelled as one straight flight descending south. Its foot, width and the ground-floor openings behind the pergola are hidden, so they are estimates. Bay spacing north of the brick joint is fitted to the mapped length.",
-    "Porch: the open floor depth, back wall and side returns are estimates. The three doors follow glimpses between the columns. The bird and leaf reliefs, brick shield and painted arms are simplified and are not exact heraldry.",
+    "Porch: the open floor depth, back wall and side returns are estimates. The three doors follow glimpses between the columns. The bird and leaf reliefs, brick shield and painted arms are simplified and are not exact heraldry. Ivy hides part of the first quarter of the painted arms in the clearest photograph, so the number of small crosses is an estimate.",
     "The direction board has unreadable entries, shown as plain strokes. No sign naming the lodge is visible in the photographs, so none is modelled. The small notice near the south-east corner is omitted because its text is unread.",
     "Finishes use the shared scans. The hostel’s bond, the tower’s basket-like brick pattern and the hung slate and tile coursing are matched by colour only. Creeper covered much of the drive front in 2000 and was gone by 2019.",
-    "Dates: hostel opened 1884 and taken over by the college in 1896, wing 1939 to about 1952, tower and north end 1989 to 1993 by Roderick Gradidge with the Charter Partnership, from the college history and Cambridge 2000. No architect was found for the first two phases. https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/",
+    "Dates: Cambridge 2000 dates the south range to the 1880s (https://www.cambridge2000.com/cambridge2000/html/0007/P7281924.html). William Ayerst founded his hostel in 1884 (https://en.wikipedia.org/wiki/William_Ayerst), but no completion date was found for this range. The college moved in on 2 November 1896. For the wing the college gives 1939 (https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/) and Cambridge 2000 gives 1940 and 1952. The college credits the 1989 to 1993 tower and north end to Roderick Gradidge. Cambridge 2000 adds the Charter Partnership (https://www.cambridge2000.com/cambridge2000/html/0003/P3040214.html). No architect was found for the first two phases.",
+    "Lit windows after dark are chosen by a fixed pattern, about one in five. They do not record real rooms.",
     "Most views date from 2000 to 2021. No street-level visit has confirmed the present state. Reference photographs were studied for proportions and are not redistributed."
   ]
 }

@@ -22,9 +22,13 @@ export const court = {
   oak: 'matte:#8d6240',
   paving: 'stone:#d6c8ae',
 }
-const weathered = ['matte:#6f675d', 'matte:#7d7467', 'matte:#61594f', 'matte:#756a5a']
-const warm = ['matte:#8a5534', 'matte:#7b4a2d', 'matte:#956040', 'matte:#80502f']
-export type Boards = 'weathered' | 'warm'
+// Boards in the rain go grey and black. Those under the eaves stay brown.
+const timber = {
+  weathered: ['matte:#5e5349', 'matte:#6f6457', 'matte:#4b423a', 'matte:#655a4d'],
+  sheltered: ['matte:#7c5535', 'matte:#876443', 'matte:#694831', 'matte:#75593e'],
+  warm: ['matte:#a0663a', 'matte:#895230', 'matte:#b07545', 'matte:#966038'],
+}
+export type Boards = keyof typeof timber
 
 /** Finished floor to floor. */
 export const storey = 2.73
@@ -67,7 +71,10 @@ export function sheet(k: Kit, ring: P3[], out: P3, along: P3, finish: string) {
   for (let i = 2; i < ring.length; i++) k.tri(ring[0], ring[i - 1], ring[i], finish, [uv[0], uv[i - 1], uv[i]])
 }
 
-/** Vertical timber boarding, centred on x with its face near z. */
+/**
+ * Vertical timber boarding, centred on x with its face at z. Boards under a
+ * raking soffit follow `top`. The rain has darkened their lower ends.
+ */
 export function boards(
   k: Kit,
   x: number,
@@ -78,29 +85,49 @@ export function boards(
   kind: Boards,
   top?: (x: number) => number
 ) {
-  const tints = kind === 'warm' ? warm : weathered
-  const n = Math.max(2, Math.round(w / 0.21))
-  const pitch = w / n
-  k.box(x, (y0 + y1) / 2, z - 0.045, w, y1 - y0, 0.03, 'matte:#3f3831')
-  for (let i = 0; i < n; i++) {
-    const c = x - w / 2 + pitch * (i + 0.5)
-    const head = top ? top(Math.abs(c) + pitch / 2) : y1
-    k.box(
-      c,
-      (y0 + head) / 2,
-      z - 0.015,
-      pitch - 0.016,
-      head - y0,
-      0.03,
-      tints[(i * 7 + Math.round((y0 + 4) * 3)) % 4]
+  const n = Math.max(2, Math.round(w / 0.112))
+  const pitch = w / n,
+    gap = 0.006
+  const head = (u: number) => (top ? top(Math.abs(u)) : y1)
+  const length = (
+    a: number,
+    b: number,
+    from: [number, number],
+    to: [number, number],
+    z: number,
+    tint: string
+  ) =>
+    sheet(
+      k,
+      [
+        [a, from[0], z],
+        [b, from[1], z],
+        [b, to[1], z],
+        [a, to[0], z],
+      ],
+      [0, 0, 1],
+      [1, 0, 0],
+      tint
     )
+  const back = 'matte:#2f2923'
+  if (!top) k.box(x, (y0 + y1) / 2, z - 0.034, w, y1 - y0, 0.052, back)
+  else
+    for (const s of [-1, 1])
+      length(x, x + (s * w) / 2, [y0, y0], [head(x), head(x + (s * w) / 2)], z - 0.008, back)
+  for (let i = 0; i < n; i++) {
+    const a = x - w / 2 + pitch * i + gap,
+      b = a + pitch - gap * 2
+    const shade = (i * 5 + (i >> 2) * 3 + Math.round((y0 + 4) * 3)) % 4
+    const damp = top ? y0 + (y1 - y0) * (0.5 + ((i * 5) % 7) * 0.05) : y0
+    if (top) length(a, b, [y0, y0], [damp, damp], z, timber.weathered[shade])
+    length(a, b, [damp, damp], [head(a), head(b)], z, timber[kind][shade])
   }
 }
 
 /**
  * The standard room window: nine lights with a large opening casement in
  * the middle. Glass is drawn behind it. The plain version leaves out the
- * casement and the stiles beside brick for upper and rear storeys.
+ * casement for upper and rear storeys.
  */
 export function roomWindow(k: Kit, x: number, y: number, w: number, h: number, z: number, plain = false) {
   const { white } = court
@@ -111,7 +138,7 @@ export function roomWindow(k: Kit, x: number, y: number, w: number, h: number, z
   k.box(x, y + h - 0.035, z, w, 0.07, 0.09, white)
   for (const s of [-1, 1]) {
     k.box(x + s * a, y + h / 2, z, 0.055, h, 0.075, white)
-    if (!plain) k.box(x + s * (w / 2 - 0.03), y + h / 2, z, 0.06, h, 0.09, white)
+    k.box(x + s * (w / 2 - 0.03), y + h / 2, z, 0.06, h, 0.09, white)
   }
   k.box(x, low, z, w, 0.055, 0.075, white)
   k.box(x, high, z, w, 0.055, 0.075, white)
@@ -123,7 +150,15 @@ export function roomWindow(k: Kit, x: number, y: number, w: number, h: number, z
 }
 
 /** Pale curtains drawn back behind one side of a window. */
-export function curtain(k: Kit, x: number, y: number, w: number, h: number, z: number) {
+export function curtain(
+  k: Kit,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  z: number,
+  finish = 'matte:#bdb5a6'
+) {
   sheet(
     k,
     [
@@ -134,8 +169,19 @@ export function curtain(k: Kit, x: number, y: number, w: number, h: number, z: n
     ],
     [0, 0, 1],
     [1, 0, 0],
-    'matte:#bdb5a6'
+    finish
   )
+}
+// A lamp behind a drawn blind: dull by day and bright at night.
+const lamplit = 'light:#4e3f2d'
+
+/** Frame of a light on the side of a bay. The wall behind the bay is towards `s`. */
+function sideLight(k: Kit, s: number, w: number, y: number, h: number) {
+  const { white } = court
+  if (w > 1.2) return roomWindow(k, 0, y, w, h, -0.06, true)
+  for (const v of [0.035, h - 0.035]) k.box(0, y + v, -0.06, w, 0.07, 0.09, white)
+  k.box(s * (w / 2 - 0.05), y + h / 2, -0.05, 0.1, h, 0.1, white)
+  k.box(-s * (w / 2 - 0.03), y + h / 2, -0.05, 0.06, h, 0.1, white)
 }
 
 /** Narrow white bathroom casement set in brick. */
@@ -150,10 +196,14 @@ export function course(k: Kit, x: number, y: number, z: number, w: number, d: nu
   k.box(x, y - 0.19, z, w + 0.09, 0.12, d + 0.09, court.soldier)
 }
 
-/** Black rainwater pipe with a hopper head. */
+/** Black rainwater pipe, with a hopper against a stone block where a roof drains through the wall. */
 export function pipe(k: Kit, x: number, y0: number, y1: number, z: number, hopper = true) {
-  k.rod(x, y0, z + 0.075, x, y1, z + 0.075, 0.045, court.black, 6)
-  if (hopper) k.cyl(x, y1 + 0.02, z + 0.11, 0.17, 0.08, 0.3, court.black, 4, 0, Math.PI / 4)
+  const { black, stone } = court
+  k.rod(x, y0, z + 0.075, x, y1, z + 0.075, 0.045, black, 6)
+  if (!hopper) return
+  k.cyl(x, y1 + 0.02, z + 0.12, 0.17, 0.08, 0.3, black, 4, 0, Math.PI / 4)
+  k.box(x, y1 + 0.23, z + 0.09, 0.17, 0.22, 0.14, black)
+  k.box(x, y1 + 0.16, z, 0.42, 0.46, 0.06, stone)
 }
 
 /**
@@ -287,7 +337,7 @@ export function gableRoof(k: Kit, { half, plate, slope, verge, out = 0.45, behin
   crest(k, [0, ridge, verge + 0.05], [0, ridge, meet(ridge) + 0.1])
 }
 
-/** A glazed gable: mullions rising to the slopes, over a transom at the plate. */
+/** A glazed gable: mullions rising to the slopes, over an optional transom. */
 export function gableGlass(
   k: Kit,
   half: number,
@@ -295,7 +345,8 @@ export function gableGlass(
   slope: number,
   mullions: number[],
   z = 0,
-  y0 = plate - 0.2
+  y0 = plate - 0.2,
+  { board, transom }: { board: number; transom?: number } = { board: 0.24, transom: plate - 0.19 }
 ) {
   const peak = plate + slope * half - 0.2
   sheet(
@@ -316,17 +367,17 @@ export function gableGlass(
   for (const s of [-1, 1])
     k.box(
       (s * half) / 2,
-      plate - 0.27 + (slope * half) / 2,
+      plate - 0.27 + (slope * half) / 2 + (0.12 - board / 2) / Math.cos(a),
       z - 0.05,
       long,
-      0.24,
+      board,
       0.12,
       court.white,
       0,
       0,
       -s * a
     )
-  k.box(0, plate - 0.19, z - 0.05, half * 2, 0.11, 0.12, court.white)
+  if (transom !== undefined) k.box(0, transom, z - 0.05, half * 2, 0.11, 0.12, court.white)
   for (const x of mullions) {
     const head = plate - 0.25 + slope * (half - Math.abs(x))
     k.box(x, (y0 + head) / 2, z - 0.05, 0.09, head - y0, 0.11, court.white)
@@ -343,6 +394,10 @@ export type BayPlan = {
   panel: 'brick' | 'boards'
   /** How far each side of the bay stands clear, viewed from outside: left, right. */
   clear: [number, number]
+  /** Sides where the ground storey runs on in the plane of the next wall. */
+  flush?: [boolean, boolean]
+  /** Sides closed with boarding instead of glass below the top storey. */
+  clad?: [boolean, boolean]
   plain?: boolean
   seed?: number
 }
@@ -359,22 +414,22 @@ export function gableBay(k: Kit, b: BayPlan) {
     z = -d / 2
   const wide = half * 2
   k.box(0, (b.low + sill(0) - 0.25) / 2, z, wide, sill(0) - 0.25 - b.low, d, brick)
-  const window = (level: number, h: number) => {
+  const lit = (level: number, s: number) => (seed * 7 + level * 5 + (s > 0 ? 3 : 0)) % 11 < 2
+  const window = (level: number, h: number, corner = h) => {
     const y = sill(level)
     for (const s of [-1, 1]) {
+      const i = s < 0 ? 0 : 1
       const x = s * (pier / 2 + w / 2)
       roomWindow(k, x, y, w, h, -0.07, plain || level === 2)
-      if ((seed + level * 2 + s) % 3 === 0) curtain(k, x + s * w * 0.3, y, w * 0.3, h, -0.112)
-      k.box(s * (half - post / 2), y + h / 2, -post / 2, post, h, post, white)
-      const open = level === 3 ? depth : b.clear[s < 0 ? 0 : 1]
-      const side = open - post
+      if (lit(level, s)) curtain(k, x, y, w, h, -0.108, lamplit)
+      if ((seed + level * 2 + s) % 3 === 0) curtain(k, x + s * w * 0.3, y, w * 0.3, h, -0.098)
+      const flush = level === 0 && b.flush?.[i]
+      k.box(s * (half - post / 2), y + corner / 2, -post / 2, post, corner, post, flush ? brick : white)
+      if (flush) continue
+      const side = (level === 3 ? depth : b.clear[i]) - post
       k.at(s * half, 0, -post - side / 2, (s * Math.PI) / 2, () => {
-        if (open > 1.5) roomWindow(k, 0, y, side - 0.1, h, -0.07, true)
-        else {
-          k.box(0, y + 0.035, -0.06, side, 0.07, 0.09, white)
-          k.box(0, y + h - 0.035, -0.06, side, 0.07, 0.09, white)
-        }
-        k.box(-s * (side / 2 - 0.05), y + h / 2, -0.05, 0.1, h, 0.1, white)
+        if (level < 3 && b.clad?.[i]) boards(k, 0, y, y + h, side, -0.02, 'sheltered')
+        else sideLight(k, s, side, y, corner)
       })
     }
   }
@@ -390,15 +445,40 @@ export function gableBay(k: Kit, b: BayPlan) {
       head = sill(level + 1) - 0.25
     k.box(0, (foot + head) / 2, z, wide, head - foot, d, brick)
   }
-  // The fourth storey stands inside the gable.
+  // The fourth storey stands inside the gable. Its windows rise past the
+  // eaves until they meet the slopes, with a triangle of glass over each.
   const y = sill(3),
-    h = plate - 0.14 - y
-  k.box(0, y + h / 2, z - 0.06, wide - 0.24, h, d - 0.12, glass)
-  window(3, h)
-  gableGlass(k, half - 0.02, plate, slope, [], -0.06)
+    corner = plate - 0.14 - y,
+    h = Math.min(light, plate + slope * post - 0.16 - y)
+  k.box(0, y + corner / 2, z - 0.06, wide - 0.24, corner, d - 0.12, glass)
+  window(3, h, corner)
+  for (const s of [-1, 1])
+    k.box(
+      s * (half - post * 0.75),
+      y + corner + (slope * post) / 4,
+      -0.1,
+      post / 2,
+      (slope * post) / 2,
+      0.2,
+      white
+    )
+  gableGlass(k, half - 0.02, plate, slope, [], -0.06, undefined, { board: 0.12 })
   const soffit = (x: number) => b.ridge - slope * x - 0.16
   const middle = 1.42
-  if (b.panel === 'boards') boards(k, 0, y, soffit(middle / 2), middle, 0.012, 'weathered', soffit)
+  for (const s of [-1, 1])
+    if (lit(3, s))
+      sheet(
+        k,
+        [
+          [(s * middle) / 2, y + h, -0.17],
+          [s * (half - post), y + h, -0.17],
+          [(s * middle) / 2, soffit(middle / 2), -0.17],
+        ],
+        [0, 0, 1],
+        [1, 0, 0],
+        lamplit
+      )
+  if (b.panel === 'boards') boards(k, 0, y, soffit(middle / 2), middle, 0.012, 'sheltered', soffit)
   else {
     const shoulder = soffit(middle / 2)
     k.box(0, (y + shoulder) / 2, -0.1, middle, shoulder - y, 0.2, brick)
@@ -438,6 +518,8 @@ export type LinkPlan = {
   /** Slot window offsets and one pipe offset. */
   slots: number[]
   drain?: number
+  /** Whether the upper pipe starts at a hopper. */
+  hopper?: boolean
   top: Boards | 'brick'
   /** Extra setback of the lower wall when it ends in a stair recess. */
   back?: number
@@ -462,23 +544,21 @@ export function linkWall(k: Kit, l: LinkPlan) {
     course(k, 0, sill(1), -back / 2, wide - 0.2, back)
   }
   if (l.drain !== undefined) {
-    pipe(k, l.drain, l.flush ? sill(1) : l.low + 0.2, top - 0.55, -back)
-    if (l.flush) pipe(k, l.drain, l.low + 0.2, sill(1) - 0.62, 0)
+    pipe(k, l.drain, l.flush ? sill(1) : l.low + 0.2, top - 0.95, -back, l.hopper)
+    // The block behind the lower hopper stands on the foot of the stone band.
+    if (l.flush) pipe(k, l.drain, l.low + 0.2, sill(0) + light + 0.07, 0)
   }
   // Set-back top storey under the main eaves.
   if (l.top !== 'brick') boards(k, 0, top - 0.08, l.plate - 0.3, wide, -depth + 0.06, l.top)
   for (const x of l.slots) slot(k, x, top + 0.02, -depth + 0.06, 0.6, 0.98)
 }
 
-export type RoofEnd = 'hip' | number
-/** Two long slopes on walls u0–u1, v0–v1, hipped or running to a given line at each end. */
+/** Two long slopes on walls u0–u1, v0–v1, hipped at both ends. */
 export function longRoof(
   k: Kit,
   [u0, u1, v0, v1]: [number, number, number, number],
   plate: number,
-  slope: number,
-  north: RoofEnd = 'hip',
-  south: RoofEnd = 'hip'
+  slope: number
 ) {
   const half = (u1 - u0) / 2,
     c = (u0 + u1) / 2,
@@ -486,10 +566,10 @@ export function longRoof(
     edge = plate - overhang * slope,
     run = half + overhang,
     mitre = overhang + 0.05
-  const a = north === 'hip' ? v0 - overhang : north,
-    b = south === 'hip' ? v1 + overhang : south
-  const p = north === 'hip' ? a + run : a,
-    q = south === 'hip' ? b - run : b
+  const a = v0 - overhang,
+    b = v1 + overhang
+  const p = a + run,
+    q = b - run
   for (const s of [-1, 1]) {
     const e = c + s * run
     sheet(
@@ -510,19 +590,18 @@ export function longRoof(
       [
         [e, edge - 0.09, a],
         [e, edge - 0.09, b],
-        [w, plate - 0.09, b - mitre * (south === 'hip' ? 1 : 0)],
-        [w, plate - 0.09, a + mitre * (north === 'hip' ? 1 : 0)],
+        [w, plate - 0.09, b - mitre],
+        [w, plate - 0.09, a + mitre],
       ],
       [0, -1, 0],
       [0, 0, 1],
       court.white
     )
   }
-  for (const [end, z, tip, s] of [
-    [north, a, p, 1],
-    [south, b, q, -1],
-  ] as const) {
-    if (end !== 'hip') continue
+  for (const [z, tip, s] of [
+    [a, p, 1],
+    [b, q, -1],
+  ]) {
     sheet(
       k,
       [
@@ -534,7 +613,7 @@ export function longRoof(
       [1, 0, 0],
       court.slate
     )
-    const w = z + s * (overhang + 0.05)
+    const w = z + s * mitre
     sheet(
       k,
       [
@@ -570,36 +649,55 @@ export function stack(k: Kit, u: number, ridge: number, v: number, half = 0.98) 
   k.cyl(u, top + 1.2, v, 0.12, 0.27, 0.08, lead, 10)
 }
 
-/** White screen of full-height lights with floors showing as deeper rails. */
-export function stairGlass(k: Kit, w: number, y0: number, y1: number, door: boolean) {
-  const { white, glass } = court
-  const n = Math.round((y1 - y0) / (storey / 4))
-  k.box(0, (y0 + y1) / 2, 0.02, w, y1 - y0, 0.1, glass)
-  for (const x of [-w / 2 + 0.08, -w * 0.2, w * 0.2, w / 2 - 0.08])
-    k.box(x, (y0 + y1) / 2, 0.11, 0.17, y1 - y0, 0.18, white)
-  for (let i = 1; i <= n; i++) {
-    const y = y0 + (i * (y1 - y0)) / n
-    if (door && y < 2.2) continue
-    k.box(0, y - 0.03, 0.08, w, i % 4 === 0 ? 0.2 : 0.055, 0.09, white)
-  }
-  if (!door) return
+/**
+ * White screen over the stair, three lights wide and three rows to a storey.
+ * Each floor shows as a deeper band. Doors can open on to the half landing.
+ */
+export function stairGlass(k: Kit, w: number, y0: number, y1: number, door?: number) {
+  const { white, glass, black } = court
+  const mullion = w * 0.235,
+    row = storey / 3,
+    middle = (y0 + y1) / 2,
+    head = sill(1) + 0.2
+  const side = w / 2 - 0.12 - mullion - 0.17,
+    edge = mullion + 0.17 + side / 2
+  k.box(0, middle, 0.02, w, y1 - y0, 0.1, glass)
   for (const s of [-1, 1]) {
-    k.box(s * w * 0.1, y0 + 1.07, 0.1, 0.09, 2.1, 0.08, white)
-    k.box(s * 0.06, y0 + 1.07, 0.1, 0.1, 2.1, 0.08, white)
-    k.box(s * w * 0.1, y0 + 0.14, 0.1, w * 0.2, 0.28, 0.08, white)
-    k.box(s * 0.15, y0 + 1.05, 0.17, 0.03, 0.4, 0.04, court.black)
+    k.box(s * (w / 2 - 0.06), middle, 0.11, 0.12, y1 - y0, 0.16, white)
+    k.box(s * mullion, middle, 0.11, 0.34, y1 - y0, 0.18, white)
   }
-  k.box(0, y0 + 2.14, 0.1, w, 0.12, 0.09, white)
+  for (let i = Math.ceil((y0 + 0.3 - head) / row); head + i * row < y1 - 0.3; i++) {
+    const y = head + i * row
+    if (door !== undefined && i < 0) for (const s of [-1, 1]) k.box(s * edge, y, 0.08, side, 0.07, 0.09, white)
+    else k.box(0, y, 0.08, w, 0.07, 0.09, white)
+    if (i % 3) continue
+    k.box(0, y + 0.16, 0.075, w - 0.1, 0.25, 0.02, 'matte:#a59c8c')
+    // The landing wall is lit all night.
+    curtain(k, (door === undefined ? 1 : -1) * edge, y - row, side, row, 0.078, lamplit)
+    if (i === 3) curtain(k, 0, y - row, mullion * 2 - 0.34, row, 0.078, lamplit)
+  }
+  if (door === undefined) return
+  const h = head - door,
+    leaf = mullion - 0.17
+  for (const s of [-1, 1]) {
+    k.box(s * (leaf - 0.05), door + h / 2, 0.1, 0.1, h, 0.1, white)
+    k.box(s * 0.055, door + h / 2, 0.1, 0.1, h, 0.1, white)
+    k.box((s * leaf) / 2, door + 0.14, 0.1, leaf, 0.28, 0.08, white)
+    k.box(s * 0.13, door + 1.05, 0.17, 0.03, 0.4, 0.04, black)
+  }
+  k.box(0, head - 0.04, 0.1, leaf * 2, 0.14, 0.1, white)
 }
 
-/** White painted metal railing along x. */
+/** White painted metal railing along x. A wide pitch leaves only the stout posts. */
 export function railing(k: Kit, w: number, y: number, z: number, h = 0.95, pitch = 0.13) {
   const { white } = court
   k.box(0, y + h, z, w, 0.05, 0.05, white)
   k.box(0, y + 0.08, z, w, 0.035, 0.035, white)
   const n = Math.round(w / pitch)
-  for (let i = 0; i <= n; i++)
-    k.box((i / n - 0.5) * w, y + h / 2, z, i % 8 ? 0.018 : 0.04, h, i % 8 ? 0.018 : 0.04, white)
+  for (let i = 0; i <= n; i++) {
+    const d = i % 8 && pitch < 0.5 ? 0.018 : 0.04
+    k.box((i / n - 0.5) * w, y + h / 2, z, d, h, d, white)
+  }
 }
 
 /** Pair of white glazed doors between glazed side lights. */
@@ -659,37 +757,28 @@ export function plaque(
   k.mountSign(mesh)
 }
 
-/** Semicircular glazed bow: tall lights, timber spandrels and a flat lead cap. */
-export function bow(k: Kit, r: number, y0: number, y1: number, kind: Boards = 'weathered') {
+/** Semicircular glazed bow: broad white verticals, tall lights, timber spandrels and a flat lead cap. */
+export function bow(k: Kit, r: number, y0: number, y1: number) {
   const { white, glass, lead } = court
   const n = 8,
     step = Math.PI / n,
-    face = 2 * r * Math.tan(step / 2)
-  const tints = kind === 'warm' ? warm : weathered
+    face = 2 * r * Math.tan(step / 2),
+    upright = 0.26
   for (let i = 0; i <= n; i++) {
     const a = -Math.PI / 2 + i * step
-    k.at(Math.sin(a) * r, 0, Math.cos(a) * r, a, () => k.box(0, (y0 + y1) / 2, 0, 0.13, y1 - y0, 0.2, white))
+    k.at(Math.sin(a) * r, 0, Math.cos(a) * r, a, () => k.box(0, (y0 + y1) / 2, 0, upright, y1 - y0, 0.2, white))
     if (i === n) break
     const m = a + step / 2
     k.at(Math.sin(m) * r, 0, Math.cos(m) * r, m, () => {
-      k.box(0, (y0 + y1) / 2, -0.09, face, y1 - y0, 0.06, glass)
+      k.box(0, (y0 + y1) / 2, -0.12, face, y1 - y0, 0.06, glass)
       for (let level = 0; level < 4; level++) {
         const foot = Math.max(y0, sill(level) - 0.05),
           head = Math.min(y1, sill(level) + light + 0.12)
-        k.box(0, foot + 0.04, -0.03, face, 0.09, 0.11, white)
-        k.box(0, head - 0.04, -0.03, face, 0.09, 0.11, white)
-        const next = Math.min(y1, sill(level + 1) - 0.05)
-        if (next - head < 0.2 || level === 3) continue
-        for (const s of [-1, 1])
-          k.box(
-            (s * face) / 4,
-            (head + next) / 2,
-            -0.03,
-            face / 2 - 0.02,
-            next - head,
-            0.05,
-            tints[(i + level + (s + 1) / 2) % 4]
-          )
+        if (head <= y0) continue
+        for (const y of [foot + 0.035, head - 0.035]) k.box(0, y, -0.06, face, 0.07, 0.11, white)
+        if (level === 2 && i > 2 && i < 6) curtain(k, 0, foot, face, head - foot, -0.082, lamplit)
+        const next = sill(level + 1) - 0.05
+        if (level < 3) boards(k, 0, head, next, face - upright + 0.06, -0.015, 'weathered')
       }
     })
   }
@@ -714,7 +803,7 @@ export function louvredGable(k: Kit, half: number, plate: number, slope: number)
   const n = Math.floor(rise / 0.2)
   for (let i = 0; i < n; i++) {
     const y = plate + i * 0.2
-    k.box(0, y, -0.01, 2 * (half - (y - plate + 0.25) / slope), 0.11, 0.05, warm[i % 4], -0.5)
+    k.box(0, y, -0.01, 2 * (half - (y - plate + 0.25) / slope), 0.11, 0.05, timber.warm[i % 4], -0.5)
   }
 }
 
@@ -724,6 +813,18 @@ export type CentreBay = {
   out: number
   plate: number
   middle: Boards | 'glass'
+}
+
+/** One wide pane between two narrow lights, with curtains drawn back inside. */
+function pictureWindow(k: Kit, y: number, w: number, z: number, lamp: boolean) {
+  const { white } = court
+  for (const v of [0.035, light - 0.035]) k.box(0, y + v, z - 0.07, w, 0.07, 0.09, white)
+  for (const s of [-1, 1]) {
+    k.box(s * (w / 2 - 0.03), y + light / 2, z - 0.07, 0.06, light, 0.09, white)
+    k.box(s * 1.25, y + light / 2, z - 0.06, 0.2, light, 0.12, white)
+    curtain(k, s * 0.93, y, 0.44, light, z - 0.098)
+  }
+  if (lamp) curtain(k, 0, y, 2.4, light, z - 0.108, lamplit)
 }
 
 /** Two storeys of common rooms carried over the recessed entrance, with a roof terrace. */
@@ -749,35 +850,30 @@ export function centreBay(k: Kit, { half, out, plate, middle }: CentreBay) {
     k.box(0, y + light / 2, z - 0.06, wide - 0.24, light, d - 0.12, glass)
     k.box(0, y + light + band / 2, z, wide + 0.03, band, d + 0.03, stone)
     for (const s of [-1, 1]) {
-      const x = s * (half - post - w / 2)
-      roomWindow(k, x, y, w, light, out - 0.07, level === 2)
       k.box(s * (half - post / 2), y + light / 2, out - post / 2, post, light, post, white)
       const side = out + link - post
-      k.at(s * half, 0, out - post - side / 2, (s * Math.PI) / 2, () => {
-        if (side > 1.2) roomWindow(k, 0, y, side, light, -0.07, true)
-        else {
-          k.box(0, y + 0.035, -0.06, side, 0.07, 0.09, white)
-          k.box(0, y + light - 0.035, -0.06, side, 0.07, 0.09, white)
-        }
-        k.box(-s * (side / 2 - 0.05), y + light / 2, -0.05, 0.1, light, 0.1, white)
-      })
+      k.at(s * half, 0, out - post - side / 2, (s * Math.PI) / 2, () => sideLight(k, s, side, y, light))
     }
-    if (middle === 'glass') {
-      k.box(0, y + 0.035, out - 0.07, gap, 0.07, 0.09, white)
-      k.box(0, y + light - 0.035, out - 0.07, gap, 0.07, 0.09, white)
-      curtain(k, -gap * 0.3, y, gap * 0.35, light, out - 0.112)
-    } else boards(k, 0, y, y + light, gap, out, middle)
+    if (middle === 'glass') pictureWindow(k, y, wide - post * 2, out, level === 1)
+    else {
+      for (const s of [-1, 1]) roomWindow(k, s * (half - post - w / 2), y, w, light, out - 0.07)
+      if (level === 2) curtain(k, half - post - w / 2, y, w, light, out - 0.108, lamplit)
+      boards(k, 0, y, y + light, gap, out, middle)
+    }
   }
   // Coping, lead flat, railing and the glazed doors behind it.
   k.box(0, top - 0.06, z + 0.02, wide + 0.14, 0.14, d + 0.12, court.sill)
   k.box(0, top + 0.02, z, wide - 0.5, 0.04, d - 0.3, lead)
-  const back = out - 0.4
-  railing(k, wide - 0.6, top, back)
-  for (const s of [-1, 1]) {
-    const run = back + depth - 0.1
-    k.at(s * (half - 0.3), 0, back - run / 2, Math.PI / 2, () => railing(k, run, top, 0, 0.95, 0.2))
-  }
-  if (middle !== 'glass') boards(k, 0, top, plate - 0.3, wide, -depth + 0.06, middle)
+  // Richard Laws has a low open rail. Brian Heap has close balusters.
+  const back = out - 0.4,
+    run = back + depth - 0.1
+  const [rail, inset, pitch] = middle === 'glass' ? [0.45, 0.35, 1.1] : [0.55, 0.54, 0.13]
+  railing(k, (half - inset) * 2, top, back, rail, pitch)
+  for (const s of [-1, 1])
+    k.at(s * (half - inset), 0, back - run / 2, Math.PI / 2, () =>
+      railing(k, run, top, 0, rail, Math.max(pitch, 0.2))
+    )
+  if (middle !== 'glass') boards(k, 0, top, plate - 0.3, wide, -depth + 0.06, 'sheltered')
   k.box(0, (top + plate - 0.3) / 2, -depth + 0.07, 3.5, plate - 0.3 - top, 0.1, glass)
   for (let i = 0; i <= 4; i++)
     k.box((i - 2) * 0.85, (top + plate - 0.3) / 2, -depth + 0.1, 0.1, plate - 0.3 - top, 0.12, white)
@@ -788,7 +884,6 @@ export function centreBay(k: Kit, { half, out, plate, middle }: CentreBay) {
 export function brickWindow(k: Kit, x: number, y: number, w: number, h: number) {
   k.box(x, y + h / 2, 0.005, w, h, 0.05, court.glass)
   roomWindow(k, x, y, w, h, 0.03, true)
-  for (const s of [-1, 1]) k.box(x + s * (w / 2 - 0.03), y + h / 2, 0.03, 0.07, h, 0.09, court.white)
   k.box(x, y - 0.05, 0.03, w + 0.16, 0.1, 0.16, court.sill)
 }
 

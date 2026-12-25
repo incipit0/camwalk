@@ -59,8 +59,10 @@ const forecourt: Guard[] = [
       [0.54, [-610.53, -994.67], [-611.84, -990.84], [-608.33, -989.58], [-607.23, -992.8]],
       [-0.07, [-611.71, -991.39], [-610.65, -991.03], [-610.84, -990.5], [-611.9, -990.86]],
       [0.48, [-603.07, -991.37], [-603.85, -989.09], [-600.67, -988.81], [-599.8, -990.99]],
-      [0.48, [-599.8, -990.99], [-600.67, -988.81], [-595.14, -990.14], [-594.7, -991.87]],
-      [0.48, [-599.8, -990.99], [-594.7, -991.87], [-596.85, -992.61], [-599, -993.34]],
+      [0.64, [-599.8, -990.99], [-600.67, -988.81], [-595.14, -990.14], [-594.7, -991.87]],
+      [0.64, [-599.8, -990.99], [-594.7, -991.87], [-596.85, -992.61], [-599, -993.34]],
+      [0.7, [-594.7, -991.87], [-595.14, -990.14], [-593.66, -990.06], [-593.22, -991.36]],
+      [0.72, [-593.22, -991.36], [-593.66, -990.06], [-592.86, -990.15], [-592.19, -991.01]],
       [0.71, [-602.47, -988.18], [-601.42, -987.83], [-601.66, -987.15], [-602.7, -987.5]],
       [0.51, [-601.72, -987.6], [-595.05, -988.7], [-595.12, -989.12], [-601.79, -988.01]],
       [0.22, [-601.46, -987.71], [-599.63, -988.01], [-599.55, -987.54], [-601.38, -987.24]],
@@ -97,8 +99,9 @@ const homes = fins.map(([a, b, top], i) => {
 })
 
 // Norfolk Building beyond its mapped outline, with absolute tops: the steps
-// of doors A and B, the outside stair, the wing's buttresses and the two
-// housings whose undersides hang below head height.
+// of doors A and B, the outside stair, the wing's buttresses, the two
+// housings whose undersides hang below head height, then the west bay and
+// the lean-to at the north end of the wing.
 const norfolk: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [13.56, [-592.24, -990.79], [-590.16, -990.08], [-590.41, -989.34], [-592.49, -990.05]],
   [13.56, [-577.43, -985.72], [-575.35, -985.01], [-575.6, -984.27], [-577.68, -984.98]],
@@ -118,13 +121,21 @@ const norfolk: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [19.86, [-551.48, -995.78], [-550.91, -995.58], [-551.21, -994.68], [-551.79, -994.88]],
   [16.46, [-536.49, -1007.58], [-535.78, -1007.34], [-536.53, -1005.16], [-537.24, -1005.41]],
   [16.46, [-534.87, -1012.31], [-534.16, -1012.07], [-534.91, -1009.89], [-535.62, -1010.14]],
+  [19.86, [-544.55, -1016.7], [-544.15, -1018], [-543.1, -1019.05], [-544.2, -1015.75]],
+  [16.66, [-540.86, -1020.74], [-532.78, -1017.98], [-532.9, -1017.7], [-540.98, -1020.4]],
 ]
-// Low brick walls of the Laws Building and the jambs of the Heap stair recess.
+// Low brick walls of the Laws Building, the jambs of the Heap stair recess,
+// the bays of the Laws Building that stand outside its slanted outline, then
+// the walled landing at the north-east door of the Heap Building.
 const courts: [number, Vec2, Vec2, Vec2, Vec2][] = [
   [14.17, [-615.42, -1023.91], [-615.04, -1023.78], [-619.85, -1009.74], [-620.22, -1009.87]],
   [14.17, [-625.62, -1012.14], [-619.72, -1010.12], [-619.85, -1009.74], [-625.75, -1011.77]],
   [20.02, [-643.45, -986.14], [-642.36, -985.77], [-642.49, -985.39], [-643.58, -985.76]],
   [20.02, [-645.49, -980.18], [-644.41, -979.81], [-644.54, -979.43], [-645.62, -979.8]],
+  [20.02, [-628.65, -1034.05], [-624.25, -1046.72], [-623.6, -1046.5], [-628.2, -1033.9]],
+  [20.02, [-611.36, -1043.82], [-610.82, -1043.66], [-611.16, -1042.5], [-611.75, -1042.7]],
+  [20.02, [-622.14, -1046.4], [-621.8, -1047.34], [-621.3, -1047.24], [-621.6, -1046.2]],
+  [12.77, [-626.94, -1000.25], [-624.99, -999.59], [-625.54, -997.98], [-627.49, -998.64]],
 ]
 const courtMass = courts.map(([top, ...points], i) => mass('court-' + i, points, top))
 const norfolkMass = norfolk.map(([top, ...points], i) => mass('norfolk-' + i, points, top))
@@ -141,7 +152,6 @@ export const stairLine: [Vec2, Vec2] = [
 ]
 
 // Tall grey posts with a flat conical hat stand beside the main paths.
-// The last one is the older mushroom head on the orchard path.
 export const lamps: Vec2[] = [
   [-623.1, -970.4],
   [-619.3, -980],
@@ -154,11 +164,12 @@ export const lamps: Vec2[] = [
   [-589.8, -971.7],
   [-557.4, -961],
   [-528.2, -981.4],
-  [-575.8, -1001.3],
 ]
+/** Older mushroom-headed lamp on the orchard path. */
 export const orchardLamp: Vec2 = [-661.6, -1016.6]
 
-// Charcoal path lights, about 1 m high.
+// Charcoal path lights, about 1 m high. Three mark the lawn edge of the
+// path behind the Norfolk Building in the photograph of September 2019.
 export const pathLights: Vec2[] = [
   [-616.3, -974.2],
   [-598, -973.2],
@@ -168,7 +179,9 @@ export const pathLights: Vec2[] = [
   [-611.2, -982.5],
   [-612, -1024.5],
   [-602.5, -1011],
-  [-586.5, -1000.9],
+  [-583.7, -1002.7],
+  [-577.7, -1000.75],
+  [-571.7, -998.9],
   [-551.6, -957.6],
   [-562.4, -964],
   [-616.8, -954.1],
@@ -180,25 +193,43 @@ export const litterBins: Vec2[] = [
 ]
 export const cameraMast: Vec2 = [-611.9, -1003.1]
 
-// Blue posts with charcoal fingers. The wording on the chapel pair is
-// legible in the college's own photographs.
+// One navy post with two blades at a right angle, from a college photograph
+// of 24 May 2024. Its position is estimated. Each entry is one blade.
+const fingerpost: Vec2 = [-615.6, -984.3]
 export const fingerposts: [Vec2, number, string[]][] = [
-  [[-615.6, -984.3], 0.2, ['Chapel', 'Overflow Carpark']],
-  [[-611.3, -1000.2], 1.1, ['Reception', 'The White Cottage', 'Dining Hall']],
+  [fingerpost, 1.815, ['Chapel', 'Overflow Carpark']],
+  [fingerpost, 0.245, ['Reception', 'The White Cottage', 'Dining Hall']],
 ]
-// Blue and charcoal slab on the planted island, October 2019.
+// Blue and charcoal slab on the planted island, September 2019.
 export const welcomeSign = { centre: [-550.9, -957.9] as Vec2, yaw: 1.28 }
 
-// Two battered stone piers behind the footway on Mount Pleasant.
+// Two battered stone piers behind the footway on Mount Pleasant. The tarmac
+// reaches both, with an opening of about 4 m or 3.5 pier widths.
 const gate: Vec2 = [-519.2, -945.4]
 export const gateYaw = Math.atan2(0.991, 0.135)
-export const gatePiers = [-3.55, 3.55].map((u) => turned(gate, gateYaw, u))
+export const gatePiers = [-2.55, 2.55].map((u) => turned(gate, gateYaw, u))
 
-/** Clipped hedges as [from, to, depth, height]. */
+/**
+ * Clipped hedges as [from, to, depth, height]. The first stands between the
+ * garden path and the Norfolk Building. The rest run up to the gate piers.
+ */
 export const hedges: [Vec2, Vec2, number, number][] = [
-  [[-586.4, -1004.6], [-566.2, -998.2], 0.62, 1.05],
+  [[-586.5, -1000.95], [-570.7, -995.95], 0.62, 1.5],
   [[-516.3, -952.4], [-495.4, -986.3], 1.05, 2.25],
-  [[-520.8, -940.4], [-523.4, -934.6], 1.05, 2.25],
+  [[-519.9, -942.2], [-523.4, -934.6], 1.05, 2.25],
+  [[-518.5, -948.7], [-516.3, -952.4], 1.05, 2.25],
+]
+
+/** Weeping cherry before the Flats, and a hedge between their store doors. */
+export const cherry: Vec2 = [-593.6, -1035.6]
+export const storeHedge: [Vec2, Vec2] = [
+  [-595.8, -1042.25],
+  [-593.3, -1041.45],
+]
+/** Two bollards on the 2026 map, where the car park meets the path at door B. */
+export const bollards: Vec2[] = [
+  [-578.4, -981.7],
+  [-579.1, -980.2],
 ]
 
 // The straight seat backs onto the retaining wall in the photograph from
@@ -213,6 +244,10 @@ export const terraceRail: [Vec2, Vec2] = [
   [-637, -960.35],
   [-631.4, -958.35],
 ]
+const collegeYaw = Math.atan2(-0.324, 0.946)
+/** Low timber platform on the terrace and the steel entry post by its doors. */
+export const terraceSeat = { centre: [-639.6, -957.25] as Vec2, yaw: collegeYaw, w: 1.6, d: 2.4 }
+export const entryPost: Vec2 = [-639.65, -954.75]
 
 // The timber footbridge (w147318878) to the Brian Heap entrance.
 export const bridge = { from: [-623.7, -975.3] as Vec2, to: [-629.9, -977.7] as Vec2, half: 0.92 }
@@ -253,6 +288,8 @@ export const pergolaPosts = pergola.flatMap((a, side) => {
   }).slice(side ? 0 : 1)
 })
 
+export const pergolaCentre: Vec2 = [(pergola[1][0] + pergola[3][0]) / 2, (pergola[1][1] + pergola[3][1]) / 2]
+
 const garden = Math.atan2(-2.7, 8)
 /** Tables with attached benches as [centre, yaw]. */
 export const picnicTables: [Vec2, number][] = [
@@ -267,7 +304,10 @@ export const benches: [Vec2, number][] = [
   [[-590.2, -979.6], 2.75],
   [[-534.1, -960.4], -1.9],
 ]
-export const tennisTable = { centre: [-601.6, -1031.4] as Vec2, yaw: -0.33 }
+// Placed from a college photograph taken square to the Flats, by fitting the
+// camera to three buildings. The net is seen face on, so the table points at
+// the Flats. Good to about 1 m, like the yew at their foot.
+export const tennisTable = { centre: [-598.5, -1033.7] as Vec2, yaw: 1.24 }
 /** Slatted seat around the tree at the west end of the car park. */
 export const treeSeat: Vec2 = [-577.7, -975.6]
 export const goals: [Vec2, number][] = [
@@ -276,13 +316,14 @@ export const goals: [Vec2, number][] = [
 ]
 
 // Bays along the planted island and in the overflow car park. Occupancy
-// is illustrative. Paint numbers select from the shared parked cars.
+// is illustrative. Paint numbers select from the shared parked cars. The
+// overflow pair stand nose-in to the shelter fence, clear of the lane.
 const bays: [centre: Vec2, along: Vec2, paint: number][] = [
   [[-561.4, -967.1], [-0.332, 0.943], 0],
   [[-556.7, -965.4], [-0.332, 0.943], 3],
   [[-554.3, -964.6], [0.332, -0.943], 1],
-  [[-606.4, -1058.6], [-0.324, 0.946], 2],
-  [[-611.2, -1060.2], [0.324, -0.946], 5],
+  [[-613.35, -1056.8], [-0.324, 0.946], 2],
+  [[-616.2, -1057.8], [0.324, -0.946], 5],
 ]
 export const collegeCars = bays.map(([centre, [u, v], paint], i) => ({
   way: 'st-edmunds',
@@ -294,16 +335,25 @@ export const collegeCars = bays.map(([centre, [u, v], paint], i) => ({
   height: paint % 2 ? 1.05 : 0.982,
 }))
 
-/** Long axis of each planted or timber bed edge along the sunken garden. */
+/** Close-boarded fence behind the two north cycle shelters. */
 export const fence: [Vec2, Vec2] = [
   [-609.6, -1052.5],
   [-627.4, -1058.9],
 ]
 
+/** Straight gravel walk to the orchard. Its line is estimated. */
+export const orchardWalk: [Vec2, Vec2] = [
+  [-640.6, -1011.2],
+  [-694, -1029.5],
+]
+/** Clipped yew by the laundry door, 1.6 m wide and 2.6 m high. */
+export const yew: Vec2 = [-598.95, -1043.35]
+
 // Position, height and crown radius in metres. The survey separates only
-// the top of each crown, so the visible spread is 20 to 40% wider. The bare regional survey
-// has no trees here. Nudge a crown only where its trunk would stand on a
-// mapped path. Species follow photographs where the crown is visible.
+// the top of each crown, so the visible spread is 20 to 40% wider. The bare
+// regional survey has no trees here. Nudge a crown only where its trunk would
+// stand on a path or in a hedge. Species follow photographs where the crown
+// is visible. Add new crowns at the end, because each shape follows its index.
 type Tree = [x: number, z: number, height: number, radius: number, genus?: string]
 const crowns: Tree[] = [
   // Tall belt behind the drive, with the poplars north of the Maisonettes.
@@ -315,10 +365,12 @@ const crowns: Tree[] = [
   [-581.7, -1071.2, 25.3, 7.3],
   [-574.7, -1074.2, 23.7, 6.8],
   [-567.7, -1044.6, 14.2, 3.9],
-  [-558.4, -1038.8, 17.9, 5.6],
-  [-549.7, -1037.2, 17.3, 5.6],
+  // Two photographs of 2019 show an even row here, level with the surveyed
+  // 22.3 m crown at its south end. The survey has the other two at 17 to 18 m.
+  [-558.4, -1038.8, 22, 3.8, 'Populus'],
+  [-549.7, -1037.2, 22, 3.8, 'Populus'],
   [-536.6, -1048.4, 18.6, 5.9],
-  [-547.6, -1023.9, 17.4, 5.6],
+  [-547.6, -1023.9, 22.3, 3.8, 'Populus'],
   [-633.7, -1070.2, 23.6, 9.5],
   [-625.7, -1066.2, 19.3, 6.2],
   [-612.7, -1067, 17, 5.6, 'Taxus'],
@@ -349,14 +401,38 @@ const crowns: Tree[] = [
   // Cherries on the orchard path and the large trees beyond it.
   [-653.7, -1012.6, 8.3, 4.2, 'Prunus'],
   [-664.7, -1015.6, 7.4, 3, 'Prunus'],
-  [-691.7, -1028.2, 5.9, 1.9, 'Prunus'],
+  [-692.2, -1026.9, 5.9, 1.9, 'Prunus'],
   [-671.7, -982.2, 12.7, 6.5],
   [-685.7, -980.2, 14.9, 9.1],
   [-676.7, -945.2, 7.7, 3],
   [-691.7, -947.2, 11, 3.4],
+  // Belt along the north edge of the field. The pine and cedar of the
+  // north-west corner end it. Radii here and below are estimates, because
+  // the survey runs neighbouring crowns together.
+  [-616.7, -1077.2, 15.7, 6],
+  [-626.7, -1083.2, 17.3, 6],
+  [-634.7, -1081.2, 19.2, 6.5],
+  [-644.7, -1085.2, 15.7, 6],
+  [-655.7, -1087.2, 15.9, 6],
+  [-650.7, -1091.2, 17.3, 6],
+  [-660.7, -1096.2, 15.9, 6],
+  [-670.7, -1091.2, 16.1, 4, 'Taxus'],
+  [-684.7, -1085.2, 15.7, 5, 'Taxus'],
+  [-691.7, -1081.2, 17.7, 3.2, 'Taxus'],
+  // Trees over the gate and the hedges beside it.
+  [-531.7, -940.2, 12.8, 6.5],
+  [-536.7, -935.2, 14.2, 6.5],
+  [-537.5, -946.3, 13, 4.5],
+  [-523.1, -938.1, 13.3, 5],
+  [-513.2, -961.8, 11.4, 4.5],
+  [-513.7, -970.2, 9.3, 4.5],
+  [-508.7, -996.2, 10.5, 5],
+  // Beside the Luzio Building.
+  [-649.7, -934.2, 13.3, 5],
 ]
-// Low apple trees seen along the south side of the orchard path. The
-// survey resolves only two crowns. The remaining positions are estimates.
+// Old apple trees on the south side of the orchard path. The survey resolves
+// only the first two. The remaining positions are estimates, and the last five
+// close round the tables as in the photograph of September 2019.
 const orchard: Vec2[] = [
   [-671.7, -1010.2],
   [-687.7, -1015.2],
@@ -366,6 +442,11 @@ const orchard: Vec2[] = [
   [-681.2, -998.4],
   [-691.7, -997.2],
   [-659.2, -987.5],
+  [-674.6, -999.2],
+  [-667.6, -998.6],
+  [-674.8, -993.4],
+  [-680.4, -1004.6],
+  [-675.4, -1008],
 ]
 // Metres east along the south front of the Norfolk Building and out from it.
 export const norfolkFront = (u: number, out: number): Vec2 => [
@@ -373,10 +454,11 @@ export const norfolkFront = (u: number, out: number): Vec2 => [
   -993.3 + 0.326 * u + 0.945 * out,
 ]
 export const norfolkDoors = [8.3, 23.9]
-// Weeping cherry in front of the Studio Flats, loose shrubs through the
-// sunken garden and a mixed bed along the south front.
+// Loose shrubs through the sunken garden, a mixed bed along the south front,
+// then the bank across the drive from the wing and one shrub at its wall.
+// These last sixteen are placed from the aerial photograph of September 2019,
+// to about 2 m.
 const shrubs: [Vec2, number][] = [
-  [[-593.6, -1035.6], 3.1],
   [[-632.1, -966.6], 2.3],
   [[-630.4, -971.6], 1.9],
   [[-625.7, -984.6], 2.1],
@@ -394,13 +476,23 @@ const shrubs: [Vec2, number][] = [
   ...[2.4, 4.9, 12.2, 14.6, 17, 19.6, 27.6, 30.2, 33, 35.4, 38.4, 41, 44.2, 47.6].map(
     (u, i): [Vec2, number] => [norfolkFront(u, 0.9), 1.3 + ((i * 7) % 5) * 0.22]
   ),
+  [[-530, -987.2], 2.1],
+  [[-530.2, -990], 2.5],
+  [[-527.5, -991], 1.8],
+  [[-526.5, -997], 2.4],
+  [[-524.6, -995.5], 1.9],
+  [[-525, -999.2], 2.6],
+  [[-523.4, -1001.2], 2.2],
+  [[-522.4, -998.8], 1.7],
+  [[-538.4, -994.3], 1.9],
+  [[-531.3, -988.5], 1.4],
+  [[-528.7, -988.9], 1.6],
+  [[-528.8, -992.7], 1.5],
+  [[-526, -993.4], 1.7],
+  [[-523.8, -997.3], 1.5],
+  [[-521.7, -1000.7], 1.8],
+  [[-522.6, -1003.2], 1.5],
 ]
-
-// Wisteria stems beside the outer pergola posts.
-const vines = pergola.flatMap((a, side) => {
-  const b = pergola[(side + 1) % 4]
-  return [0.25, 0.75].map((t): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-})
 
 // Regional trees draw from their numeric ID. Keep each one's shape stable
 // when another entry is added to the end of its list.
@@ -409,16 +501,21 @@ const marker = (n: number, [x, z]: Vec2, height: number, tags: Marker['tags'] = 
   point: [x, z],
   tags: { height: String(height), ...tags },
 })
+// The shared tree limits the top spray of a narrow crown, so it ends short of
+// its height tag. Return the tag that brings the leaf tips to the surveyed top.
+const nominal = (height: number, radius: number) =>
+  Math.round(10 * Math.max(height, (height - 0.66 * radius) / 0.754)) / 10
 export const collegeTrees: Marker[] = [
   ...crowns.map(([x, z, height, radius, genus], i) =>
-    marker(i, [x, z], height, {
-      diameter_crown: String(radius * 2),
+    marker(i, [x, z], nominal(height, radius), {
+      // The shared tree lifts a measured crown clear of walkers, which would
+      // part a smaller one from its trunk.
+      ...(height > 5 && { diameter_crown: String(radius * 2) }),
       ...(genus && { genus }),
     })
   ),
-  ...orchard.map((p, i) => marker(200 + i, p, 4.3 + (i % 3) * 0.4, { genus: 'Malus' })),
-  ...shrubs.map(([p, h], i) => marker(400 + i, p, h)),
-  ...vines.map((p, i) => marker(600 + i, p, 3.7 + (i % 3) * 0.15, { genus: 'Wisteria' })),
+  ...orchard.map((p, i) => marker(200 + i, p, 5.6 + (i % 3) * 0.4, { genus: 'Malus' })),
+  ...shrubs.map(([p, h], i) => marker(401 + i, p, h)),
 ]
 
 const spans = (id: string, list: [Vec2, Vec2][], depth: number, height: number) =>
@@ -426,12 +523,14 @@ const spans = (id: string, list: [Vec2, Vec2][], depth: number, height: number) 
 export const collegeGuards: Guard[] = [
   ...[...lamps, orchardLamp].map((p, i) => post('lamp-' + i, p, 0.22, 3.9)),
   ...pathLights.map((p, i) => post('light-' + i, p, 0.22, 1.02)),
+  ...bollards.map((p, i) => post('bollard-' + i, p, 0.14, 1)),
   ...litterBins.map((p, i) => post('bin-' + i, p, 0.54, 1.08)),
   post('mast', cameraMast, 0.24, 6),
-  ...fingerposts.map(([p], i) => post('finger-' + i, p, 0.2, 2.5)),
+  post('finger', fingerpost, 0.2, 2.5),
   slab('welcome', welcomeSign.centre, welcomeSign.yaw, 1.06, 0.2, 2.1),
-  ...gatePiers.map((p, i) => slab('pier-' + i, p, gateYaw, 1.1, 1.1, 2.4)),
+  ...gatePiers.map((p, i) => slab('pier-' + i, p, gateYaw, 1.1, 1.1, 1.9)),
   ...hedges.map(([a, b, depth, height], i) => guard('hedge-' + i, boundarySpan(a, b, depth), height)),
+  guard('store-hedge', boundarySpan(...storeHedge, 0.8), 1.35),
   ...spans(
     'garden-wall',
     gardenWall.slice(1).map((b, i): [Vec2, Vec2] => [gardenWall[i], b]),
@@ -439,9 +538,11 @@ export const collegeGuards: Guard[] = [
     1.3
   ),
   ...spans('terrace-rail', [terraceRail], 0.12, 1.12),
+  slab('terrace-seat', terraceSeat.centre, terraceSeat.yaw, terraceSeat.w, terraceSeat.d, 0.5),
+  post('entry-post', entryPost, 0.2, 1.1),
   ...spans('bridge-rail', bridgeRails, 0.1, 1.1),
   ...spans('lattice', lattice, 0.12, 1.08),
-  ...pergolaPosts.map((p, i) => post('pergola-' + i, p, 0.16, 2.45)),
+  ...[...pergolaPosts, pergolaCentre].map((p, i) => post('pergola-' + i, p, 0.16, 2.45)),
   ...forecourt,
   ...homes,
   ...norfolkMass,
@@ -452,6 +553,8 @@ export const collegeGuards: Guard[] = [
   ...benches.map(([p, yaw], i) => slab('bench-' + i, p, yaw, 1.6, 0.56, 0.9)),
   slab('tennis', tennisTable.centre, tennisTable.yaw, 2.74, 1.53, 0.92),
   post('tree-seat', treeSeat, 1.9, 0.92),
+  post('yew', yew, 1.4, 2.5),
+  post('cherry', cherry, 0.6, 2.6),
   ...goals.map(([p, yaw], i) => slab('goal-' + i, p, yaw, 3.6, 0.14, 1.9)),
   guard('fence', boundarySpan(...fence, 0.12), 1.8),
   ...collegeCars.map(({ centre, yaw, scale }, i) =>

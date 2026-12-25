@@ -3,23 +3,30 @@
     {
       "name": "Luzio Building",
       "source": "https://www.st-edmunds.cam.ac.uk/conferences-events/rooms-and-facilities/",
-      "windows": "North side and east gable from the court. College photographs, about 2007 and 2025, reference only. A continuous clerestory of narrow white-framed lights runs under exposed rafter feet. A two-storey timber bay with a dark metal cap holds a large window over the entrance door. A smaller timber oriel stands above the link roof. The stone plaque reads The Luzio Building."
+      "windows": "North side and east gable from the court. College photograph, 31 October 2007, reference only. A continuous clerestory of narrow white-framed lights runs under exposed rafter feet, with a black rainwater pipe on the fifth mullion from each end. A two-storey oak bay with a dark metal cap holds a large window over a deep boarded porch. The door stands at the back with a transom light and a narrow side light. A smaller timber oriel stands above the link roof. The stone plaque reads The Library Building."
+    },
+    {
+      "name": "Luzio Building, court side in 2022",
+      "source": "https://www.st-edmunds.cam.ac.uk/wp-content/uploads/2025/06/P1030702-scaled.jpg",
+      "windows": "College photograph, 12 September 2022, reference only. The oak has silvered on the posts and stays honey coloured in the porch. Black cylinder lamps and white bulkhead lights hang on both sides of the north-east corner. The plaque reads The Luzio Building."
     },
     {
       "name": "Luzio Building, west gable and north wall",
       "source": "https://commons.wikimedia.org/wiki/File:St_Edmund's_College_Library.jpg",
-      "windows": "Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Tall glazing four lights wide between brick piers, white doors on the lawn and a fully glazed gable above a stone course."
+      "windows": "Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Tall glazing four lights wide between brick piers, two pairs of white doors on the lawn and a fully glazed gable above a stone course. The mullions run on into the gable. Two floodlights stand on the white rail over the doors, with a lamp and a bulkhead light on each pier."
     },
     {
       "name": "Luzio Building, building history",
-      "source": "https://www.st-edmunds.cam.ac.uk/about-us/history/modern-day/",
-      "windows": "Opened as the Library Building on 8 October 2007 with the Brian Heap and Geoffrey Cook buildings. Later renamed for Paul Luzio."
+      "source": "https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/",
+      "windows": "Opened on 8 October 2007 as the Library Building, including the Garden Room. The plaque in the 2022 photograph and the college rooms page use the name Luzio Building. No dated source for the renaming is cited here."
     }
   ],
   "issues": [
     "Measured from the 1 m survey, registered to the outline within about 0.7 m: ridge height, eaves, both end gables and the hipped roof of the south wing. Course heights and glazing divisions are scaled from photographs and are estimates.",
     "The south wing and the south walls have no known photograph. Their windows, clerestory and drainpipes are estimates in the style of the other sides.",
     "Bland, Brown and Cole designed the adjoining Brian Heap Building under the same planning permission. No source found names them for this building.",
-    "The timber is shown grey with warmer sheltered panels, between its colours in the 2007 and 2025 photographs. Other tints are matched by eye."
+    "The timber follows the 2022 photographs, silvered on the posts and honey coloured in the porch. All tints are matched by eye.",
+    "The porch depth, about 1.3 m, and the divisions of its door are scaled from oblique photographs. The end of the porch behind the east post is hidden in all of them and is boarded like the sides.",
+    "The lit windows are chosen for effect. They do not record which rooms are used after dark."
   ]
 }

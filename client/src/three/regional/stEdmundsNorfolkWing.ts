@@ -1,27 +1,32 @@
 import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
-import { panel } from './stEdmundsShell'
+import { panel, type P3 } from './stEdmundsShell'
 import {
   along,
   deck,
   downpipe,
   fill,
+  glows,
   openWall,
   rect,
   ribbon,
   ridge,
   stoneCasement,
+  stroke,
   tone,
   type Hole,
 } from './stEdmundsNorfolkParts'
 
 // The 1939-52 hall range runs north from the tower. Its 1993 end is buff brick.
 // X is east and Z south on the range's axes, so wall positions are given in Z.
+// The garden side is fitted to the photograph of September 2019, to about 20 cm.
 const west = 44.5,
   east = 54.7,
   north = 2.3,
   joint = 17.45,
   end = 30.2,
+  corner = 30.65,
+  change = 7.05,
   eaves = 9.45,
   crown = 13.8,
   middle = (west + east) / 2,
@@ -32,6 +37,11 @@ const storeys = [
   { s: 8.05, h: 1.1, transom: 0 },
 ]
 const attic = { s: 10.45, h: 1.12 }
+const zinc = '#8797a1',
+  seam = '#64727b',
+  weathered = 'portland:#8d887c'
+/** Height of the main slates above X, on the garden side. */
+const slates = (x: number) => eaves + (x - west) * pitch
 type Bay = [z: number, w: number, lights: number]
 const hall: Bay[] = [
   [18.5, 1.1, 2],
@@ -44,8 +54,8 @@ const buttresses = [16.65, 19.65, 23.6, 27.45]
 function buttress(k: Kit, x: number, finish: string, w = 0.95) {
   // Two set-offs. Drawn as wall faces so the bond matches the brick behind.
   for (const [low, high, out] of [
-    [-0.45, 3.65, 0.36],
-    [3.65, 6.4, 0.2],
+    [-0.45, 3.4, 0.36],
+    [3.4, 6.35, 0.2],
   ]) {
     const path: Vec2[] = [
       [x - w / 2, 0],
@@ -54,25 +64,52 @@ function buttress(k: Kit, x: number, finish: string, w = 0.95) {
       [x + w / 2, 0],
     ]
     along(k, path, (d) => rect(k, -d / 2, d / 2, low, high, finish))
-    k.box(x, high + 0.05, out / 2 + 0.01, w + 0.06, 0.12, out + 0.06, tone.stone, 0.22)
+    // Sloping cap stone with a square nose.
+    const u = w / 2 + 0.04,
+      z = out + 0.06,
+      nose = high + 0.08,
+      back = high + 0.28
+    const at = (side: number, y: number, d: number): P3 => [x + side * u, y, d]
+    panel(k, [at(-1, high - 0.02, z), at(1, high - 0.02, z), at(1, nose, z), at(-1, nose, z)], weathered)
+    panel(k, [at(-1, nose, z), at(1, nose, z), at(1, back, 0), at(-1, back, 0)], weathered)
+    panel(k, [at(1, high - 0.02, z), at(1, high - 0.02, 0), at(1, back, 0), at(1, nose, z)], weathered)
+    panel(k, [at(-1, high - 0.02, 0), at(-1, high - 0.02, z), at(-1, nose, z), at(-1, back, 0)], weathered)
   }
 }
 
-/** Lead-cheeked attic window set back up the slates. */
-function dormer(k: Kit, x: number, w: number, lights: number, brick = '') {
-  const { s, h } = attic,
-    front = brick ? -0.02 : -(s - 0.2 - eaves) / pitch,
+/** Upright folds on a sheet-metal face, two triangles each. */
+function folds(k: Kit, w: number, y0: number, y1: number, every: number, z = 0.006) {
+  const n = Math.max(1, Math.round(w / every))
+  for (let i = 1; i < n; i++) {
+    const x = (i / n - 0.5) * w
+    rect(k, x - 0.015, x + 0.015, y0, y1, seam, z)
+  }
+}
+/** The same folds on both cheeks of a housing that runs back from the wall. */
+function cheekFolds(k: Kit, w: number, d: number, y0: number, y1: number) {
+  for (const side of [-1, 1])
+    k.at((side * w) / 2, 0, -d / 2, (side * Math.PI) / 2, () => folds(k, d, y0, y1, 0.6))
+}
+
+/** Attic window with metal cheeks. It sits back up the slates, or on a brick front
+ * in the 1993 end, where sheet metal fills the rest of `front`. */
+function dormer(k: Kit, x: number, w: number, lights: number, s = 10.65, brick = '', front = w + 0.3) {
+  const { h } = attic,
+    z = brick ? -0.02 : -(s - 0.2 - eaves) / pitch,
     top = s + h + 0.06,
-    back = -(top - eaves) / pitch - 0.1
-  k.at(x, 0, front, 0, () => {
-    const d = front - back,
+    back = -(top - eaves) / pitch - 0.1,
+    metal = brick ? zinc : '#717d85'
+  k.at(x, 0, z, 0, () => {
+    const d = z - back,
       y0 = brick ? eaves - 0.2 : s - 0.35
-    k.box(0, (y0 + top) / 2, -d / 2 - 0.02, w + 0.3, top - y0, d, tone.lead)
-    if (brick) rect(k, -w / 2 - 0.16, w / 2 + 0.16, y0, s, brick, 0.012)
-    else k.box(0, s - 0.06, 0.02, w + 0.36, 0.1, 0.12, tone.lead)
-    ribbon(k, 0, s, w, h, lights)
-    k.box(0, top + 0.04, -d / 2 + 0.12, w + 0.62, 0.1, d + 0.4, tone.lead)
-    k.box(0, top - 0.02, 0.28, w + 0.6, 0.12, 0.07, tone.timber)
+    k.box(0, (y0 + top) / 2, -d / 2 - 0.02, front, top - y0, d, metal)
+    if (brick) {
+      rect(k, -front / 2 - 0.01, front / 2 + 0.01, y0, s, brick, 0.012)
+      cheekFolds(k, front, d, s, top)
+    } else k.box(0, s - 0.06, 0.02, w + 0.36, 0.1, 0.12, tone.timber)
+    ribbon(k, 0, s, w, h, lights, true)
+    k.box(0, top + 0.04, -d / 2 + 0.12, front + 0.32, 0.1, d + 0.4, brick ? zinc : tone.lead)
+    k.box(0, top - 0.02, 0.28, front + 0.3, 0.12, 0.07, tone.timber)
   })
 }
 
@@ -91,18 +128,22 @@ function bay(k: Kit, x: number, w: number, base: number, trim?: string) {
       let y = base
       for (const { s, h } of [storeys[1], storeys[2], attic]) {
         rect(k, -d / 2, d / 2, y, s, tone.buff)
-        ribbon(k, 0, s, d, h, i === 1 ? 4 : 1)
+        const lit = glows(x, s)
+        ribbon(k, 0, s, d, h, i === 1 ? 4 : 1, true, 0.57, 1, lit)
+        // Net curtains hang behind the middle lights of two floors.
+        if (i === 1 && !lit && s !== storeys[2].s)
+          rect(k, -d / 4, d / 4, s + 0.09, s + h - 0.09, tone.curtain, 0.024)
         y = s + h
       }
       if (trim) k.box(0, base + 0.03, 0, d + 0.02, 0.07, 0.05, trim)
-      k.box(0, (top + cap) / 2, 0.02, d + 0.03, cap - top, 0.08, tone.lead)
-      for (const t of [-0.25, 0.25])
-        if (i === 1) k.box(t * d, (top + cap) / 2, 0.065, 0.03, cap - top, 0.02, tone.lead)
+      k.box(0, (top + cap) / 2, 0.03, d + 0.05, cap - top, 0.1, zinc)
+      folds(k, d, top, cap, 0.42, 0.084)
     })
-    deck(k, path, cap, tone.lead)
+    deck(k, path, cap, zinc)
     deck(k, path, base, trim ?? tone.buff, true)
     const d = (cap - eaves) / pitch + 0.1
-    k.box(0, (eaves - 0.2 + cap) / 2, -d / 2, w, cap - eaves + 0.2, d, tone.lead)
+    k.box(0, (eaves - 0.2 + cap) / 2, -d / 2, w, cap - eaves + 0.2, d, zinc)
+    cheekFolds(k, w, d, attic.s, cap)
   })
 }
 
@@ -117,10 +158,10 @@ function sideWall(k: Kit, sign: number) {
       holes.push({ x: at(z), s, w, h })
       stoneCasement(k, at(z), s, w, h, lights, transom)
     }
-  const [a, b] = span(joint, end),
+  const [a, b] = span(joint, sign > 0 ? corner : end),
     [c, d] = span(north, joint)
-  openWall(k, a, b, -0.5, 6.6, holes, tone.mottled)
-  openWall(k, a, b, 6.6, eaves, holes, tone.brown)
+  openWall(k, a, b, -0.5, change, holes, tone.mottled)
+  openWall(k, a, b, change, eaves, holes, tone.brown)
   openWall(k, c, d, -0.3, eaves, holes, tone.buff)
   for (const z of buttresses) buttress(k, at(z), z < joint ? tone.buff : tone.mottled)
   for (const [z, w, lights] of hall) dormer(k, at(z), Math.min(w, 1.75), lights === 4 ? 3 : 2)
@@ -130,11 +171,14 @@ function sideWall(k: Kit, sign: number) {
   ])
 }
 
-/** Rounded stair turret with an outside flight to its first-floor door. */
+/** Rounded stair turret with an outside flight to the door on its half landing. */
 function turret(k: Kit) {
   const x = 7.2,
     r = 1.35,
-    top = 11
+    top = 10.7,
+    coping = 'brick:#c9a08c',
+    plank = '#5b3426',
+    high = 2.75
   const path = Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = Math.PI * (1 - i / 7)
     return [Math.cos(a) * r, Math.sin(a) * r]
@@ -142,160 +186,204 @@ function turret(k: Kit) {
   k.at(x, 0, 0, 0, () => {
     along(k, path, (w, i) => {
       rect(k, -w / 2, w / 2, -0.2, top, tone.buff)
-      k.box(0, top + 0.04, -0.06, w + 0.05, 0.12, 0.2, 'stock:#cdb491')
+      k.box(0, top + 0.04, -0.06, w + 0.05, 0.12, 0.2, coping)
       if (i !== 3) return
-      for (const s of [7.1, 9.75]) {
-        k.box(0, s + 0.25, 0.01, 0.5, 0.52, 0.06, tone.timber)
-        k.box(0, s + 0.25, 0.035, 0.38, 0.4, 0.03, tone.glass)
+      for (const s of [6.85, 9.52]) {
+        k.box(0, s + 0.28, 0.01, 0.56, 0.58, 0.06, tone.timber)
+        k.box(0, s + 0.28, 0.035, 0.42, 0.44, 0.03, tone.glass)
       }
     })
     deck(k, path, top, tone.lead)
-    k.box(0, 10.1, -0.95, 2.6, 1.8, 1.9, tone.buff)
+    k.box(0, top - 0.9, -0.95, 2.6, 1.8, 1.9, tone.buff)
     // Arched plank door above the landing.
     const z = r * Math.cos(Math.PI / 14),
-      floor = 3.7
-    k.box(0, floor + 0.86, z + 0.02, 0.94, 1.72, 0.07, '#5b3426')
+      spring = high + 1.95
+    k.box(0, high + 0.97, z + 0.02, 0.88, 1.95, 0.07, plank)
     for (let i = 0; i < 6; i++) {
-      const p = (n: number): [number, number, number] => {
+      const p = (n: number): P3 => {
         const a = (n * Math.PI) / 6
-        return [Math.cos(a) * 0.47, floor + 1.72 + Math.sin(a) * 0.3, z + 0.055]
+        return [Math.cos(a) * 0.44, spring + Math.sin(a) * 0.42, z + 0.055]
       }
-      k.tri([0, floor + 1.72, z + 0.055], p(i), p(i + 1), '#5b3426')
+      k.tri([0, spring, z + 0.055], p(i), p(i + 1), plank)
     }
-    for (const u of [-0.24, 0, 0.24]) k.box(u, floor + 0.9, z + 0.058, 0.014, 1.75, 0.01, '#2b1a14')
+    for (const u of [-0.24, 0, 0.24]) k.box(u, high + 1.15, z + 0.058, 0.014, 2.2, 0.01, '#2b1a14')
   })
   // Solid brick landing and flight, with a parapet on the garden side.
   const out = 2.5,
     inner = 1.15,
-    from = 5.95,
-    turn = 8.15,
-    foot = 11.8,
-    ground = 0.55,
-    high = 3.7,
-    n = 14
-  const rail = 0.95
-  k.box(
-    (from + turn) / 2,
-    (high + ground) / 2 - 0.2,
-    (out + 0.6) / 2,
-    turn - from,
-    high - ground + 0.4,
-    out - 0.6,
-    tone.buff
-  )
-  for (let i = 0; i < n; i++) {
-    const run = (foot - turn) / n,
-      y = high - ((i + 1) * (high - ground - 0.25)) / n
-    k.box(
-      turn + (i + 0.5) * run,
-      (y + ground) / 2 - 0.2,
-      (out + inner) / 2,
-      run,
-      y - ground + 0.4,
-      out - inner,
-      'stock:#d9c4a4'
-    )
+    from = 5.9,
+    turn = 8.13,
+    foot = 10.55,
+    ground = 0.75,
+    rail = 0.85,
+    n = 11,
+    low = ground - 0.5,
+    rise = (high - ground) / n,
+    run = (foot - turn) / n
+  k.box((from + turn) / 2, (high + low) / 2, (out + 0.6) / 2, turn - from, high - low, out - 0.6, tone.buff)
+  for (let i = 0; i < n - 1; i++) {
+    const y = high - (i + 1) * rise
+    k.box(turn + (i + 0.5) * run, (y + low) / 2, (out + inner) / 2, run, y - low, out - inner, 'stock:#d9c4a4')
   }
   k.at(0, 0, out, 0, () => {
-    const low = ground - 0.4
     fill(
       k,
       [
         [from, low, high + rail],
         [turn, low, high + rail],
-        [foot, low, ground + 0.25 + rail],
+        [foot, low, ground + rail],
       ],
       tone.buff,
       0.02
     )
+    k.box(7.35, 1.85, 0.025, 0.17, 0.22, 0.02, tone.stone)
   })
-  const slope = Math.atan2(-(high - ground - 0.25), foot - turn),
-    run = Math.hypot(high - ground - 0.25, foot - turn)
   k.box((from + turn) / 2, high + rail / 2, out - 0.1, turn - from, rail, 0.22, tone.buff)
-  k.box((from + turn) / 2, high + rail + 0.04, out - 0.1, turn - from + 0.05, 0.09, 0.3, 'stock:#cdb491')
+  k.box((from + turn) / 2, high + rail + 0.04, out - 0.1, turn - from + 0.05, 0.09, 0.3, coping)
   k.box(from + 0.11, high + rail / 2, (out + 0.9) / 2, 0.22, rail, out - 0.9, tone.buff)
-  const mid = (high + ground + 0.25) / 2 + rail / 2
-  k.box((turn + foot) / 2, mid, out - 0.1, run, rail * Math.cos(slope), 0.22, tone.buff, 0, 0, slope)
-  k.box(
-    (turn + foot) / 2,
-    mid + rail / 2 + 0.03,
-    out - 0.1,
-    run + 0.05,
-    0.09,
-    0.3,
-    'stock:#cdb491',
-    0,
-    0,
-    slope
-  )
-  k.box(foot + 0.12, ground + 0.45, out - 0.1, 0.36, 1.7, 0.36, tone.buff)
+  k.box(from + 0.11, high + rail + 0.04, (out + 0.9) / 2, 0.3, 0.09, out - 0.9, coping)
+  const slope = Math.atan2(ground - high, foot - turn),
+    length = Math.hypot(high - ground, foot - turn),
+    mid = (high + ground + rail) / 2
+  k.box((turn + foot) / 2, mid, out - 0.1, length, rail * Math.cos(slope), 0.22, tone.buff, 0, 0, slope)
+  k.box((turn + foot) / 2, mid + rail / 2 + 0.03, out - 0.1, length + 0.05, 0.09, 0.3, coping, 0, 0, slope)
+  k.box(foot + 0.12, ground + rail / 2, out - 0.1, 0.36, rail + 0.4, 0.36, tone.buff)
+  k.box(foot + 0.12, ground + rail + 0.24, out - 0.1, 0.42, 0.09, 0.42, coping)
 }
 
 function westSide(k: Kit) {
   k.at(west, 0, 0, -Math.PI / 2, () => {
     sideWall(k, 1)
     for (const z of [15.05, 10.1, 4.2]) bay(k, z, z < 5 ? 2.35 : 2.6, 2.75)
-    ribbon(k, 4.2, 1.45, 2.2, 1.25, 4)
-    ribbon(k, 12.55, 8.05, 0.55, 1.1, 1)
-    dormer(k, 12.55, 1.05, 2, tone.buff)
+    ribbon(k, 4.2, 1.45, 2.2, 1.25, 4, true)
+    ribbon(k, 12.4, 8.05, 0.55, 1.1, 1, true, 0.62, 0)
+    dormer(k, 12.45, 0.55, 1, attic.s, tone.buff, 1.46)
     turret(k)
+    for (const [z, foot] of [
+      [5.62, 3.75],
+      [8.68, 1],
+    ])
+      downpipe(k, [
+        [z, eaves - 0.25],
+        [z, foot],
+      ])
   })
-  // The back stair steps in beside the range. Its windows are plain sashes.
+  backStair(k)
+}
+
+// The back stair steps in beside the range below the main slates. A flat-roofed
+// brick closet fills the corner behind it.
+const stairWall = 45.5,
+  closet = 46,
+  stairEnd = 33.5,
+  corridor = 34.55,
+  stairEaves = slates(stairWall)
+function backStair(k: Kit) {
   const path: Vec2[] = [
-    [west, end],
-    [45, end],
-    [45, 33],
-    [46, 33],
-    [46, 34.55],
+    [west, corner],
+    [stairWall, corner],
+    [stairWall, stairEnd],
+    [closet, stairEnd],
+    [closet, corridor],
   ]
+  const top = [11.85, 12.15]
   along(k, path, (w, i) => {
     const holes: Hole[] = []
-    if (i === 1) for (const s of [5.1, 8.05]) holes.push({ x: 0, s, w: 0.85, h: 1.05 })
-    if (i === 3) for (const s of [5.6, 8.05]) holes.push({ x: 0, s, w: 0.6, h: 1.05 })
-    openWall(k, -w / 2, w / 2, -0.4, eaves + [0, 0.35, 0.35, 1.15][i], holes, tone.mottled)
+    if (i === 1) for (const s of [4.95, 8]) holes.push({ x: -0.6, s, w: 1.12, h: 1.13 })
+    if (i === 3) for (const s of [4.8, 7.8, 10.53]) holes.push({ x: 0.1, s, w: 0.56, h: 1.08 })
+    const lights = i === 1 ? 2 : 1
+    if (i === 0) {
+      fill(
+        k,
+        [
+          [-w / 2, -0.4, eaves],
+          [w / 2, -0.4, stairEaves],
+        ],
+        tone.mottled
+      )
+      return
+    }
+    openWall(k, -w / 2, w / 2, -0.4, i === 3 ? top[0] : stairEaves, holes, tone.mottled)
     for (const o of holes) {
-      k.box(o.x, o.s + o.h / 2, -0.1, o.w, o.h, 0.06, '#6b6a63')
-      k.box(o.x, o.s + o.h / 2, -0.065, o.w - 0.12, o.h - 0.12, 0.03, tone.glass)
-      k.box(o.x, o.s + o.h / 2, -0.045, o.w - 0.06, 0.05, 0.03, tone.white)
-      k.box(o.x, o.s - 0.05, 0.02, o.w + 0.2, 0.09, 0.16, tone.stone)
+      k.at(0, 0, -0.13, 0, () => ribbon(k, o.x, o.s, o.w, o.h, lights, true, 0.64, lights - 1))
+      k.box(o.x, o.s - 0.05, 0.02, o.w + 0.16, 0.09, 0.16, tone.stone)
     }
     if (i === 1) {
+      // Two hoppers gather the waste pipes, which pass above the window heads.
+      const stack = 0.92
       downpipe(k, [
-        [1.2, eaves - 0.3],
-        [1.2, 3.3],
+        [stack, 9.1],
+        [stack, 3.3],
       ])
-      for (const y of [8.9, 6])
-        downpipe(
-          k,
-          [
-            [-1, y],
-            [1.2, y - 0.6],
-          ],
-          false
-        )
+      k.box(stack, 5.88, 0.13, 0.27, 0.24, 0.2, tone.iron)
+      for (const [x, y, end] of [
+        [-0.35, 9.82, 9.3],
+        [-1.3, 9.5, 9.25],
+        [-1.3, 7.15, 6.05],
+      ])
+        k.rod(x, y, 0.1, stack, end, 0.1, 0.035, tone.iron, 6)
     }
+    if (i !== 3) return
+    k.tri([-w / 2, top[0], 0], [w / 2, top[0], 0], [-w / 2, top[1], 0], tone.mottled)
+    k.rod(-w / 2, top[1] + 0.03, 0.02, w / 2, top[0] + 0.03, 0.02, 0.06, tone.iron, 6)
   })
-  k.at(west, 0, 0, -Math.PI / 2, () => dormer(k, 31.65, 1.15, 2))
+  // Brick above the slates on one side of the closet and above the range on the other.
+  const meet = west + (top[1] - eaves) / pitch,
+    wall = 48.5
+  k.at(0, 0, stairEnd, Math.PI, () =>
+    fill(
+      k,
+      [
+        [-meet, top[1], top[1]],
+        [-closet, slates(closet), top[1]],
+      ],
+      tone.brown
+    )
+  )
+  k.at(0, 0, corridor, 0, () => rect(k, closet, wall, 6.8, top[0], tone.brown))
+  k.at(0, 0, stairEnd, 0, () =>
+    k.tri([meet, top[1], 0], [wall, top[1], 0], [wall, slates(wall), 0], tone.brown)
+  )
+  panel(
+    k,
+    [
+      [closet, top[0], corridor],
+      [wall, top[0], corridor],
+      [wall, top[1], stairEnd],
+      [closet, top[1], stairEnd],
+    ],
+    tone.lead
+  )
+  // Metal flashing where the slates meet the stair block.
+  k.box(wall - 0.07, slates(wall) + 0.03, (end + stairEnd) / 2, 0.18, 0.22, stairEnd - end, zinc)
+  k.at(west, 0, 0, -Math.PI / 2, () => dormer(k, 31.7, 1.15, 2, 10.87))
 }
 
 function eastSide(k: Kit) {
   k.at(east, 0, 0, Math.PI / 2, () => {
     sideWall(k, -1)
     for (const z of [12.3, 7.25, 4.05]) bay(k, -z, 2.65, 3.9, '#d8d3c6')
-    for (const { s, h } of storeys.slice(1)) ribbon(k, -9.8, s, 0.5, h, 1)
-    dormer(k, -9.8, 0.9, 2, tone.buff)
-    dormer(k, -15.45, 1.7, 3, tone.buff)
+    for (const { s, h } of storeys.slice(1)) ribbon(k, -9.8, s, 0.5, h, 1, true, 0.62, 0)
+    dormer(k, -9.8, 0.6, 1, attic.s, tone.buff, 1.15)
+    dormer(k, -15.45, 1.3, 2, attic.s, tone.buff, 1.75)
     buttress(k, -14.35, tone.buff, 0.75)
-    for (const z of [10.55, 9.05]) buttress(k, -z, tone.buff, 0.5)
-    // Louvred metal housings below two of the bays.
-    for (const z of [12.1, 7.1]) {
-      k.box(-z, 2.35, 0.27, 2.3, 1.3, 0.5, '#4c5457')
-      for (let i = 0; i < 6; i++) k.box(-z, 1.82 + i * 0.21, 0.53, 2.24, 0.035, 0.05, '#6d7578')
-    }
-    for (const z of [13.75, 8.75])
+    for (const z of [10.55, 9.05, 5.65]) buttress(k, -z, tone.buff, 0.5)
+    // Dark sheet-metal housings below two of the bays, folded like a screen.
+    const screen = [-1.15, -0.58, 0, 0.58, 1.15].map((x, i): Vec2 => [x, i % 2 ? 0.55 : 0.42])
+    for (const z of [12.1, 7.1])
+      k.at(-z, 0, 0, 0, () => {
+        k.box(0, 2.35, 0.2, 2.3, 1.3, 0.42, '#33393c')
+        along(k, screen, (w, i) => rect(k, -w / 2, w / 2, 1.7, 3, i % 2 ? '#2b3033' : '#3d4448'))
+        for (const y of [1.7, 3]) deck(k, screen, y, '#33393c', y < 2)
+      })
+    for (const [z, foot] of [
+      [13.75, 0.6],
+      [8.75, 0.6],
+      [5.65, 6.65],
+    ])
       downpipe(k, [
         [-z, eaves - 0.25],
-        [-z, 0.6],
+        [-z, foot],
       ])
   })
 }
@@ -305,7 +393,7 @@ function northEnd(k: Kit) {
   k.at(middle, 0, north, Math.PI, () => {
     const w = (east - west) / 2
     rect(k, -w, w, -0.3, eaves, tone.buff)
-    for (const { s, h } of storeys.slice(1)) ribbon(k, 0, s, 1.2, h, 2)
+    for (const { s, h } of storeys.slice(1)) ribbon(k, 0, s, 1.2, h, 2, true)
     k.box(0, eaves - 0.16, 0.14, 2 * w + 0.4, 0.14, 0.18, tone.iron)
   })
   const low = 2.7,
@@ -353,7 +441,7 @@ export function hallWing(k: Kit) {
     r = east + lap,
     n = north - lap,
     hip = 5.9,
-    s = 34.55
+    s = corner + 0.08
   panel(
     k,
     [
@@ -364,6 +452,20 @@ export function hallWing(k: Kit) {
     ],
     tone.greenSlate
   )
+  // The same slope runs on above the back stair, with its eaves higher up.
+  const x = stairWall - 0.2,
+    y = slates(x)
+  panel(
+    k,
+    [
+      [x, y, s],
+      [x, y, stairEnd],
+      [middle, crown, stairEnd],
+      [middle, crown, s],
+    ],
+    tone.greenSlate
+  )
+  k.box(x + 0.05, y - 0.03, (s + stairEnd) / 2, 0.16, 0.18, stairEnd - s + 0.06, tone.iron)
   panel(
     k,
     [
@@ -385,34 +487,9 @@ export function hallWing(k: Kit) {
   )
   for (const x of [w, r]) k.rod(x, e + 0.04, n, middle, crown + 0.04, hip, 0.09, tone.ridge, 6)
   ridge(k, [middle, crown, hip], [middle, crown, end + 0.1], false)
-  // Eaves board and gutter, and a boarded soffit over the back stair.
+  // Eaves board and gutter.
   k.box(w + 0.06, e - 0.02, (n + s) / 2, 0.16, 0.16, s - n, tone.iron)
   k.box(r - 0.06, e - 0.02, (n + end) / 2, 0.16, 0.16, end - n, tone.iron)
-  deck(
-    k,
-    [
-      [w, s],
-      [46, s],
-      [46, end],
-      [w, end],
-    ],
-    e - 0.06,
-    '#3b332e',
-    true
-  )
-  // Close the roof where it stands above the older slates.
-  k.at(0, 0, s, 0, () => {
-    const y = (x: number) => eaves + (x - west) * pitch
-    fill(
-      k,
-      [
-        [w, e - 0.06, e],
-        [46, 7, y(46)],
-        [49.5, 7, y(49.5)],
-      ],
-      tone.brown
-    )
-  })
 }
 
 /** Single-storey link in the corner beside the Millennium Garden. */

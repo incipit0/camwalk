@@ -26,7 +26,7 @@ import type { BuildingDetail } from './types'
 // Four storeys of brick with paired gables on both long sides, a stair behind
 // glass on the field front and an entrance under the middle bay on the lawn.
 // Ridge, eaves, stacks and gable centres follow the 1 m survey. Storey heights
-// and joinery are scaled from photographs of 2002–2019. The north end has not
+// and joinery are scaled from photographs of 2002–2024. The north end has not
 // been photographed. See tools/buildings/sites/w60375457.json.
 const origin = [-626.6, -1049.9] as const
 const floor = -0.25
@@ -75,24 +75,26 @@ function slotEnd(k: Kit, low: number, from: number, to: number, deep: number, fo
   k.box(from - 0.35, 3.4, 0.03, 0.1, 0.16, 0.06, black)
 }
 
+// The recess nearly fills the middle bay. Brick lines it, and two oak posts
+// stand free just behind the front.
 function entrance(k: Kit) {
   const { brick, stone, oak } = court
   const head = sill(0) + light,
-    gap = 3.2,
+    gap = 4.1,
     wide = 4.4,
     back = -1.5
   for (const s of [-1, 1]) {
     k.box(s * (gap + wide) * 0.25, (head - 1.2) / 2, back / 2, (wide - gap) / 2, head + 1.2, -back, brick)
-    // Two timber posts stand just inside the brick jambs.
-    k.box(s * (gap / 2 - 0.13), head / 2, -0.2, 0.24, head, 0.24, oak)
-    k.box(s * (gap / 2 - 0.04), head / 2, back / 2 - 0.2, 0.06, head, -back - 0.4, 'matte:#80502f')
+    k.box(s * 1.4, head / 2, -0.42, 0.24, head, 0.24, oak)
   }
   k.box(0, -0.6, back / 2 + 0.02, gap, 1.2, -back - 0.04, stone)
   k.at(0, 0, back, 0, () => {
-    k.box(0, head / 2, -0.1, gap, head, 0.1, oak)
+    k.box(0, head / 2, -0.1, gap, head, 0.1, brick)
     doors(k, 2.5, head - 0.03)
   })
   soffit(k, 0, head - 0.04, back / 2, gap, -back)
+  // The lintel is deeper than the band and takes in the hopper blocks.
+  k.box(0, head + 0.225, -0.02, 5.4, 0.45, 0.13, stone)
 }
 
 function paint(k: Kit) {
@@ -128,6 +130,7 @@ function paint(k: Kit) {
           behind: { plate, slope, back: depth },
           panel: 'brick',
           clear,
+          flush: outer ? [right, !right] : [true, true],
           plain: side === 'W',
           seed: i + (side === 'E' ? 0 : 2),
         })
@@ -135,7 +138,7 @@ function paint(k: Kit) {
     })
     for (const v of [8.7, 28.5]) {
       facing(k, side, face, v, () =>
-        linkWall(k, { half: 0.98, low, plate, flush: true, slots: [-0.56, 0.56], drain: 0, top: 'weathered' })
+        linkWall(k, { half: 0.98, low, plate, flush: true, slots: [-0.56, 0.56], drain: 0, top: 'sheltered' })
       )
       facing(k, side, wall, v, () => eaves(k, 1.96, plate, slope))
     }
@@ -155,9 +158,9 @@ function paint(k: Kit) {
         low,
         plate,
         flush: true,
-        slots: [v < 18 ? -0.2 : 0.2],
-        drain: v < 18 ? 0.36 : -0.36,
-        top: 'weathered',
+        slots: [v < 18 ? 0.2 : -0.2],
+        drain: v < 18 ? -0.36 : 0.36,
+        top: 'sheltered',
       })
     )
   for (const v of [15.985, 21.215])
@@ -177,15 +180,22 @@ function paint(k: Kit) {
     entrance(k)
   })
 
-  // Field front: the stair rises behind three lights of glass, over a flat-roofed store.
-  facing(k, 'W', w, 18.6, () => stairGlass(k, 3.5, -0.2, plate - 0.32, true))
+  // Field front: the stair rises behind three lights of glass. Its doors open
+  // at the half landing, above the coping of a flat-roofed store.
+  const landing = 1.37
+  facing(k, 'W', w, 18.6, () => stairGlass(k, 3.5, -0.2, plate - 0.32, landing))
+  k.box((west + w) / 2, (low + landing) / 2, 18.6, depth, landing - low, 3.52, worn)
   const store = [0.02, west, 15.85, 21.5]
   const height = 1.95
   k.box((store[0] + store[1]) / 2, (low + height) / 2, 18.675, store[1] - store[0], height - low, 5.65, brick)
   k.box((store[0] + store[1]) / 2, height + 0.05, 18.675, store[1] - store[0] + 0.1, 0.12, 5.75, worn)
+  // Four panels of square trellis on the brick.
   facing(k, 'W', 0.02, 18.675, () => {
-    k.box(-0.35, 0.72, 0.02, 3.3, 2, 0.05, 'matte:#4b463f')
-    for (let i = 0; i <= 22; i++) k.box(-2 + i * 0.15, 0.72, 0.06, 0.05, 2, 0.05, 'matte:#a59a89')
+    const lath = 'matte:#b5a596'
+    for (let i = 0; i <= 16; i++)
+      k.box(-0.45 + (i / 16 - 0.5) * 3.1, 0.85, 0.035, i % 4 ? 0.03 : 0.07, 1.8, i % 4 ? 0.03 : 0.05, lath)
+    for (let i = 0; i <= 9; i++)
+      k.box(-0.45, 0.85 + (i / 9 - 0.5) * 1.8, 0.03, 3.1, i % 9 ? 0.03 : 0.07, 0.03, lath)
   })
 
   facing(k, 'S', 0, south, () => slotEnd(k, low, a, b, deep, 0))
@@ -207,11 +217,13 @@ function paint(k: Kit) {
       for (const level of [1, 2]) slot(k, 0, sill(level) + 0.08, 0)
     })
 
-  // A low brick wall with a stone coping covers the falling plinth at the south-east.
+  // A low brick wall with a stone coping runs along the lawn on both sides of
+  // the porch and covers the falling plinth at the south-east.
   const guard = (u0: number, u1: number, v0: number, v1: number) => {
     k.box((u0 + u1) / 2, (low + 0.24) / 2, (v0 + v1) / 2, u1 - u0, 0.24 - low, v1 - v0, brick)
     k.box((u0 + u1) / 2, 0.29, (v0 + v1) / 2, u1 - u0 + 0.08, 0.1, v1 - v0 + 0.08, worn)
   }
+  guard(east, east + 0.36, 4.2, 16.1)
   guard(east, east + 0.36, 21, south + 0.36)
   guard(13.2, east, south, south + 0.36)
 }

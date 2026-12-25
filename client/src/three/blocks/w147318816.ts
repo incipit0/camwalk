@@ -11,11 +11,13 @@ import {
   gableBay,
   gableRoof,
   light,
+  link,
   linkWall,
   longRoof,
   louvredGable,
   pipe,
   plaque,
+  sheet,
   sill,
   slot,
   soffit,
@@ -44,28 +46,48 @@ const middle = 24.65
 const bays = [9.95, 18.05, 31.25, 39.35]
 const half = 2.75
 
+// Doors and paving stand a little below the floor to meet the footbridge.
+const landing = -0.11
 function entrance(k: Kit) {
-  const { brick, black, paving } = court
+  const { brick, black, paving, soldier, sill: worn } = court
   const head = sill(0) + light,
     gap = 4.2,
     back = -1.86
   for (const s of [-1, 1]) {
     const pier = 2.75 - gap / 2
     k.box(s * (gap / 2 + pier / 2), (head - 1.2) / 2, -1.5, pier, head + 1.2, 1.2, brick)
-    k.box(s * (gap / 2 - 0.05), 1.45, -1.06, 0.1, 0.42, 0.12, black)
+    k.box(s * (gap / 2 - 0.05), 1.6, -1.06, 0.1, 0.42, 0.12, black)
   }
-  k.box(0, -0.6, -0.32, 4.6, 1.2, 3.1, paving)
-  k.at(0, 0, back, 0, () => doors(k, gap, head - 0.02))
+  k.box(0, (landing - 1.2) / 2, -0.32, 4.6, landing + 1.2, 3.1, paving)
+  k.at(0, 0, back, 0, () => doors(k, gap, head - landing - 0.02, landing))
   soffit(k, 0, head - 0.02, -1.4, gap, 1)
-  plaque(k, -gap / 2 - 0.33, 1.1, -0.9, 0.52, 0.52, ['The', 'Brian', 'Heap', 'Building'], 0.075)
+  plaque(k, -gap / 2 - 0.33, 1.4, -0.9, 0.52, 0.52, ['The', 'Brian', 'Heap', 'Building'], 0.075)
   // Steel entry post beside the bridge head.
-  k.box(-1.2, 0.68, 0.7, 0.2, 1.36, 0.13, 'metal:#a7abae')
-  k.box(-1.2, 1.12, 0.77, 0.11, 0.24, 0.015, 'metal:#5b6063')
+  k.box(-0.95, landing + 0.75, 0.45, 0.3, 1.5, 0.14, 'metal:#a7abae')
+  k.box(-0.88, 1.12, 0.527, 0.11, 0.24, 0.015, 'metal:#5b6063')
+  // A coped brick pier closes the landing on each side of the bridge. The
+  // bridge handrails turn over the copings and back to the wall.
+  const rail = 'matte:#85796a',
+    y = 0.9,
+    z = 1.05
+  for (const s of [-1, 1]) {
+    const inner = s * 0.98 - 0.25,
+      outer = s * 2.68
+    k.box(s * 2.1, -0.29, z, 1.65, 1.42, 0.3, brick)
+    k.box(s * 2.1, 0.42, z, 1.72, 0.1, 0.36, soldier)
+    k.box(s * 2.1, 0.53, z, 1.82, 0.12, 0.46, worn)
+    k.box(s * 2.1, 0.62, z, 1.72, 0.07, 0.26, worn)
+    k.box((inner + outer) / 2, y, z, Math.abs(outer - inner) + 0.14, 0.09, 0.14, rail)
+    k.box(inner, y, z + 0.2, 0.14, 0.09, 0.36, rail)
+    k.box(outer, y, (z - 0.9) / 2, 0.14, 0.09, z + 0.9, rail)
+    k.box(outer - s * 0.1, 0.75, z, 0.1, 0.24, 0.1, rail)
+    k.box(inner, (landing + y) / 2, z, 0.1, y - landing, 0.1, rail)
+  }
 }
 
 // The narrower ends have a louvred gable over a tall glazed bow.
 function end(k: Kit, wide: number, top: number, back: number, shift: number, foot: number) {
-  k.at(shift, 0, -0.35, 0, () => bow(k, 2.2, foot, 9.35))
+  k.at(shift, 0, -0.35, 0, () => bow(k, 2.2, foot, 10.2))
   louvredGable(k, wide, top, slope)
   gableRoof(k, { half: wide, plate: top, slope, verge: 0.8, out: 0.5, behind: { plate, slope, back } })
 }
@@ -101,8 +123,12 @@ function gardenRoom(k: Kit) {
       const g = -s * (w / 2 - glass / 2)
       k.box(g, (head + foot) / 2, -0.9, glass, head - foot, 0.06, 'glass:#2c363c')
       k.box(g, foot - 0.3, -0.5, glass, 0.6, 1, court.paving)
-      for (const y of [foot + 0.04, foot + 2.2, head - 0.05])
-        k.box(g, y, -0.84, glass, 0.09, 0.1, 'matte:#30353a')
+      for (const [y, h] of [
+        [foot + 0.04, 0.09],
+        [foot + 2.2, 0.16],
+        [head - 0.05, 0.09],
+      ])
+        k.box(g, y, -0.84, glass, h, 0.1, 'matte:#30353a')
       for (let i = 0; i <= 3; i++)
         k.box(
           g + (i / 3 - 0.5) * (glass - 0.06),
@@ -113,13 +139,35 @@ function gardenRoom(k: Kit) {
           0.09,
           'matte:#30353a'
         )
+      if (side === 'W') return
+      // The name reads down the pane beside the boarding, under a small shield.
+      const pane = g + glass / 3
+      k.sign(pane, foot + 1.2, -0.862, 1.35, 0.17, 'GARDEN ROOM', 'transparent', '#eef0ee', 0, {
+        vertical: true,
+        border: false,
+        weight: 500,
+        height: 0.86,
+        pixelsPerMetre: 420,
+      })
+      k.box(pane, foot + 2, -0.862, 0.13, 0.1, 0.008, court.white)
+      sheet(
+        k,
+        [
+          [pane - 0.065, foot + 1.95, -0.858],
+          [pane + 0.065, foot + 1.95, -0.858],
+          [pane, foot + 1.87, -0.858],
+        ],
+        [0, 0, 1],
+        [1, 0, 0],
+        court.white
+      )
     })
   }
 }
 
 function paint(k: Kit) {
   const low = k.scope === 'building' ? -0.3 : -1.3
-  const { brick, sill: worn, white } = court
+  const { brick, sill: worn, white, paving } = court
   const c = (w + e) / 2
   const tall = (u0: number, u1: number, v0: number, v1: number, top: number) =>
     k.box((u0 + u1) / 2, (low + top) / 2, (v0 + v1) / 2, u1 - u0, top - low, v1 - v0, brick)
@@ -131,7 +179,12 @@ function paint(k: Kit) {
     const face = side === 'E' ? east : west
     const wall = side === 'E' ? e : w
     const plain = side === 'W'
-    bays.forEach((v, i) =>
+    bays.forEach((v, i) => {
+      // The ground storey runs on between each pair of bays. The outer sides
+      // return further, and boards close the one that faces the fire door.
+      const right = (side === 'E') === (i % 2 === 1)
+      const outer = i === 0 ? (plain ? 1.15 : 1.35) : i === 3 && plain ? 1.15 : link
+      const clad = i === 0 && !plain
       facing(k, side, face, v, () =>
         gableBay(k, {
           half,
@@ -140,15 +193,17 @@ function paint(k: Kit) {
           ridge: 12.8,
           behind: { plate, slope, back: depth },
           panel: 'boards',
-          clear: [0.9, 0.9],
+          clear: right ? [outer, link] : [link, outer],
+          flush: [!right, right],
+          clad: [false, clad],
           plain,
-          seed: i + (plain ? 1 : 0),
+          seed: i + (plain ? 5 : 1),
         })
       )
-    )
+    })
     for (const v of [14, 35.3]) {
       facing(k, side, face, v, () =>
-        linkWall(k, { half: 1.3, low, plate, flush: true, slots: [-0.72, 0.72], drain: 0, top: 'weathered' })
+        linkWall(k, { half: 1.3, low, plate, flush: true, slots: [-0.72, 0.72], drain: 0, top: 'sheltered' })
       )
       facing(k, side, wall, v, () => eaves(k, 2.6, plate, slope))
     }
@@ -161,10 +216,10 @@ function paint(k: Kit) {
         low,
         plate,
         flush: false,
-        slots: [],
+        slots: plain ? [0.15] : [],
         back,
         drain: plain ? -0.6 : 0.6,
-        top: 'weathered',
+        top: 'sheltered',
       })
     )
     facing(k, side, face, 43, () =>
@@ -176,7 +231,7 @@ function paint(k: Kit) {
         slots: [],
         back: plain ? 1.15 : 0.9,
         drain: plain ? 0.5 : -0.5,
-        top: 'weathered',
+        top: 'sheltered',
       })
     )
     facing(k, side, wall, 5.9, () => eaves(k, 2.5, plate, slope, undefined, plain ? [0.55, 0] : [0, 0.55]))
@@ -191,7 +246,8 @@ function paint(k: Kit) {
         flush: false,
         slots: [s * 0.16],
         drain: -s * 0.36,
-        top: 'weathered',
+        hopper: false,
+        top: 'sheltered',
       })
     )
     facing(k, 'W', west, middle + s * 3.4, () =>
@@ -202,7 +258,7 @@ function paint(k: Kit) {
         flush: false,
         slots: [s * 0.12],
         drain: -s * 0.3,
-        top: 'weathered',
+        top: 'sheltered',
       })
     )
   }
@@ -210,7 +266,7 @@ function paint(k: Kit) {
     centreBay(k, { half: 2.75, out: 1.22, plate, middle: 'weathered' })
     entrance(k)
   })
-  facing(k, 'W', w, middle, () => stairGlass(k, 3.5, -0.42, plate - 0.32, false))
+  facing(k, 'W', w, middle, () => stairGlass(k, 3.5, -0.42, plate - 0.32))
 
   for (const [side, u, v, wide] of [
     ['N', 14.77, north, 1.76],
@@ -222,17 +278,30 @@ function paint(k: Kit) {
       eaves(k, wide, plate, slope, undefined, (side === 'S') === u > c ? [0, 0.55] : [0.55, 0])
     )
 
-  // North end, with a fire door on the ledge wall and slots up the stair.
+  // North end, with a fire door on the ledge and slots up the stair.
   tall(5.3, 13.9, 1.85, north + 0.1, 10)
   tall(13.8, 15.8, 4.3, north + 0.1, sill(3) - 0.2)
   k.box(14.85, sill(3) - 0.14, 4.75, 2, 0.12, 1, worn)
-  facing(k, 'E', 15.8, 5.6, () => {
-    k.box(0, 1.55, 0.02, 1.02, 2.14, 0.07, white)
-    k.box(0, 1.53, 0.05, 0.86, 2, 0.04, 'matte:#dcdad2')
+  facing(k, 'N', 14.95, 4.3, () => {
+    k.box(0, 1.73, 0.02, 1.02, 2.06, 0.07, white)
+    k.box(0, 1.71, 0.05, 0.86, 1.94, 0.04, 'matte:#dcdad2')
+    k.box(0, 2.9, 0.05, 0.36, 0.1, 0.1, white)
   })
+  // A coped wall wraps round its landing. The steps are on the west side.
+  k.box(14.85, (low + 0.76) / 2, 3.5, 2, 0.76 - low, 1.6, paving)
+  k.box(14.35, (low + 0.7) / 2, 2.52, 0.96, 0.7 - low, 0.36, paving)
+  for (const [u, v, a, b] of [
+    [15.8, 3.45, 0.22, 1.7],
+    [15.38, 2.71, 1.06, 0.22],
+  ]) {
+    k.box(u, (low + 1.42) / 2, v, a, 1.42 - low, b, brick)
+    k.box(u, 1.48, v, a + 0.12, 0.12, b + 0.12, worn)
+  }
   facing(k, 'N', 9.6, 1.85, () => {
-    end(k, 4.3, 10, north - 1.85, 0.2, 0.55)
-    for (const s of [-1, 1]) pipe(k, s * 3.6, 0.3, 9.5, 0, false)
+    // The smoothed ground stands higher here than the photographed paving.
+    const foot = k.scope === 'building' ? 0.55 : 1.04
+    end(k, 4.3, 10, north - 1.85, 0.2, foot)
+    k.cyl(0.2, foot - 0.09, -0.35, 2.34, 2.34, 0.2, court.lead, 32)
   })
   for (const [side, u] of [
     ['E', 13.9],
@@ -240,6 +309,8 @@ function paint(k: Kit) {
   ] as const) {
     facing(k, side, u, 3.1, () => {
       for (const level of [1, 2, 3]) slot(k, 0, sill(level) + 0.08, 0)
+      pipe(k, side === 'E' ? 0.95 : -0.95, 0.3, 9.5, 0, false)
+      if (side === 'E') k.box(0, 2.5, 0.09, 0.14, 0.42, 0.15, court.black)
     })
     facing(k, side, u, 3.2, () => eaves(k, 2.7, 10, slope, 0.5))
   }

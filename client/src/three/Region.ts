@@ -460,6 +460,8 @@ export const regionalDistricts = chunks()
 // The OSM extract contains both individual trees and larger wooded areas.
 // Fill in the latter only behind the playable edge. Reuse the road tiles
 // above so that a path running through a wood still has a clear sightline.
+// The surveyed college trees also stand inside the edge. Add them first so
+// that the fill keeps clear of them.
 export function outerWood(i: number, j: number, width: number, measured: Marker[]) {
   const x0 = i * width,
     z0 = j * width

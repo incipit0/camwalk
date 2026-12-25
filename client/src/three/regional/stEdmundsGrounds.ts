@@ -1,18 +1,22 @@
 import { terrainHeight } from '@camwalk/shared'
-import { ShapeUtils, Vector2 } from 'three'
+import * as T from 'three'
 import { rng } from '../../art/pixel'
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
-import { absolute, rigid, terrain, type Kit } from '../kit'
-import { length } from '../streetPlan'
+import { absolute, paintedSheet, rigid, terrain, type Kit } from '../kit'
+import { length, nearest } from '../streetPlan'
 import { parkedCar } from './parking'
 import { roadSection } from './roadSection'
 import {
   benches,
+  bollards,
   bridge,
   bridgeRails,
   cameraMast,
+  cherry,
   collegeCars,
+  collegeTrees,
+  entryPost,
   fence,
   fingerposts,
   gardenWall,
@@ -27,16 +31,21 @@ import {
   norfolkDoors,
   norfolkFront,
   orchardLamp,
+  orchardWalk,
   pathLights,
   pergola,
   pergolaBays,
+  pergolaCentre,
   picnicTables,
   stairLine,
+  storeHedge,
   tennisTable,
   terraceRail,
+  terraceSeat,
   treeSeat,
   turned,
   welcomeSign,
+  yew,
 } from './stEdmundsPlan'
 
 // The 135 m tile that holds every college building.
@@ -46,12 +55,13 @@ export const collegeTile = 'block:-5,-8'
 // structures below. The chapel model supplies its own curved steps.
 const drives = new Set(['w136023189', 'w147318832', 'w147320227', 'w60375434'])
 const steps = ['w147318845', 'w147318869', 'w147318872', 'w147318885', 'w147318924']
-const doorPaths = ['w147318892', 'w147318898']
 const courts = { terrace: 'w147318902', court: 'w147318931', garden: 'w147318953' }
 const drawn = new Set([
   ...steps,
-  ...doorPaths,
   ...Object.values(courts),
+  // Doors A and B open straight onto the forecourt.
+  'w147318892',
+  'w147318898',
   'w147318854',
   'w147318878',
   'w147318900',
@@ -79,10 +89,12 @@ export const collegeWays = new Set([...drives, ...drawn, ...paths])
 const path = 'asphalt:#c1bcb1'
 const drive = 'asphalt:#b9b5ac'
 const kerb = 'stone:#c9c0ac'
-const buff = 'flags:#f0cd92'
+const buff = 'stone:#f4e6cb'
 const gravel = 'aggregate:#d8c094'
 const brick = '#cf9474'
 const timber = '#6d6051'
+const teak = '#8a5a3a'
+const concrete = 'plaster:#a9a9a3'
 const darkWood = '#5b3d2f'
 const steel = 'metal:#a5a9a8'
 const charcoal = 'metal:#43474a'
@@ -91,6 +103,10 @@ const soil = 'aggregate:#86704f'
 
 const ways = new Map(region.roads.filter((f) => collegeWays.has(f.id)).map((f) => [f.id, f]))
 const line = (id: string) => ways.get(id)!.points
+const outline = (id: string) => region.buildings.find((f) => f.id === id)!.points
+const along = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+// Turn of the college grid, in the sense of Kit.at.
+const collegeYaw = -0.33
 
 /** The mapped span of a college drive or path. Edges sit below every crossing surface. */
 export function collegeSpan(
@@ -113,17 +129,18 @@ export function collegeSpan(
   band(-half, half, wide ? -0.016 : -0.021, wide ? drive : path)
 }
 
+// A yaw lays a coursed finish square to the grid.
 function pave(k: Kit, ring: Vec2[], y: number, finish: string, holes: Vec2[][] = [], yaw?: number) {
-  const outline = ring.map((p) => new Vector2(...p)),
-    inner = holes.map((h) => h.map((p) => new Vector2(...p)))
+  const edge = ring.map((p) => new T.Vector2(...p)),
+    inner = holes.map((h) => h.map((p) => new T.Vector2(...p)))
   // Triangulation reverses a ring in place to suit its winding.
-  const points = ShapeUtils.isClockWise(outline) ? outline.reverse() : outline
-  for (const h of inner) if (!ShapeUtils.isClockWise(h)) h.reverse()
+  const points = T.ShapeUtils.isClockWise(edge) ? edge.reverse() : edge
+  for (const h of inner) if (!T.ShapeUtils.isClockWise(h)) h.reverse()
   const all = [...points, ...inner.flat()]
   const c = Math.cos(yaw ?? 0),
     s = Math.sin(yaw ?? 0)
-  const uv = ({ x, y: z }: Vector2): Vec2 => [x * c - z * s, -x * s - z * c]
-  for (const [a, b, d] of ShapeUtils.triangulateShape(points, inner)) {
+  const uv = ({ x, y: z }: T.Vector2): Vec2 => [x * c - z * s, -x * s - z * c]
+  for (const [a, b, d] of T.ShapeUtils.triangulateShape(points, inner)) {
     const face = [all[a], all[d], all[b]].map(({ x, y: z }): [number, number, number] => [x, y, z])
     if (yaw === undefined) k.tri(face[0], face[1], face[2], finish)
     else k.tri(face[0], face[1], face[2], finish, [uv(all[a]), uv(all[d]), uv(all[b])])
@@ -145,6 +162,40 @@ function strip(k: Kit, a: Vec2, b: Vec2, w: number, y: number, finish: string) {
     y,
     finish
   )
+}
+
+/** Joints of large square slabs, laid to the college grid and clipped to a ring. */
+function joints(k: Kit, ring: Vec2[], pitch: number, y: number, finish: string) {
+  const c = Math.cos(collegeYaw),
+    s = Math.sin(collegeYaw)
+  const grid = ring.map(([x, z]): Vec2 => [x * c - z * s, x * s + z * c])
+  for (const [axis, other] of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    const end = Math.max(...grid.map((p) => p[axis]))
+    for (let at = Math.min(...grid.map((p) => p[axis])) + pitch / 2; at < end; at += pitch) {
+      const cuts = grid
+        .flatMap((a, i) => {
+          const b = grid[(i + 1) % grid.length]
+          return a[axis] > at === b[axis] > at
+            ? []
+            : a[other] + ((b[other] - a[other]) * (at - a[axis])) / (b[axis] - a[axis])
+        })
+        .sort((a, b) => a - b)
+      for (let i = 1; i < cuts.length; i += 2) {
+        const [p, q] = [cuts[i - 1], cuts[i]].map((t) =>
+          axis ? turned([0, 0], collegeYaw, t, at) : turned([0, 0], collegeYaw, at, t)
+        )
+        strip(k, p, q, 0.016, y, finish)
+      }
+    }
+  }
+}
+
+/** Flush edging along a line. It shows only outside the higher surface. */
+function edging(k: Kit, points: Vec2[], w: number, y = -0.0345) {
+  points.slice(1).forEach((b, i) => strip(k, points[i], b, w, y, kerb))
 }
 
 // A flight follows the surveyed grade. Its treads break the smooth walking
@@ -169,18 +220,24 @@ function flight(k: Kit, a: Vec2, b: Vec2, w: number) {
   })
 }
 
-// Car park south of the Norfolk Building. The north edge leaves the front
+// Car park south of the Norfolk Building. The north edge meets the front
 // planting bed. The two cycle shelter faces and mapped lawn set the rest.
+// The island keeps 2 m clear of the centre of the one-way drive.
 const island: Vec2[] = [
-  [-565.2, -962.9],
-  [-559.6, -958.9],
-  [-550.7, -956],
-  [-549.1, -957],
-  [-549.4, -960.1],
+  [-564.94, -963.21],
+  [-559.25, -959.83],
+  [-550.52, -956.48],
+  [-549.6, -956.55],
+  [-548.95, -957.1],
+  [-548.65, -957.95],
+  [-548.8, -958.95],
+  [-549.35, -959.75],
+  [-550.1, -960.35],
   [-565.3, -965.7],
 ]
 const carPark: Vec2[] = [
-  [-577.6, -983.2],
+  norfolkFront(25, 1.6),
+  norfolkFront(56.6, 1.6),
   [-545.4, -972.6],
   [-542, -973],
   [-542.6, -966.6],
@@ -193,21 +250,67 @@ const carPark: Vec2[] = [
   [-572, -971.7],
   [-573, -974.9],
   [-575.1, -976.7],
-  [-579.9, -978.7],
+  [-581.2, -978.4],
 ]
+// In the photographs tarmac runs from the chapel steps up to the ramp wall,
+// both front doors and the planted bed between them.
+const forecourt: Vec2[] = [
+  [-602.9, -985.2],
+  [-603.6, -985.9],
+  [-602, -987.5],
+  [-595.36, -988.73],
+  [-595.17, -990.36],
+  ...[
+    [norfolkDoors[0], 1.35],
+    [norfolkDoors[1], 1.6],
+  ].flatMap(([u, out]): Vec2[] => [
+    norfolkFront(u - 1.3, out),
+    norfolkFront(u - 1.3, 0.1),
+    norfolkFront(u + 1.3, 0.1),
+    norfolkFront(u + 1.3, 1.6),
+  ]),
+  [-574.6, -981.4],
+  [-579.8, -982],
+  [-595.7, -987.5],
+]
+// The 2026 map draws the overflow as one yard from the service road back to
+// the cycle shelters. Its outline is estimated between the surveyed trunks.
 const overflow: Vec2[] = [
-  [-599.2, -1055.7],
-  [-615.7, -1061.4],
-  [-618.6, -1066.2],
-  [-599.7, -1059.8],
+  [-600, -1055.5],
+  [-602.3, -1054.2],
+  [-603.2, -1054],
+  [-608.2, -1055.7],
+  [-609.3, -1052.8],
+  [-624.5, -1058.3],
+  [-621.5, -1067.2],
+  [-600.8, -1060.2],
+  [-593.4, -1055.4],
+  [-594.4, -1054],
 ]
-// The asphalt walk turns west of the chapel. Buff gravel fills the open
-// court between Richard Laws and Brian Heap, and the strip at the wall.
+// Cycle shelters stand on dark hard ground. A wedge joins the north pair.
+const shelterFloors: [Vec2[], string][] = [
+  [outline('w147318805'), drive],
+  [outline('w147318793'), 'asphalt:#a89f90'],
+  [outline('w147318800'), 'asphalt:#a89f90'],
+  [
+    [
+      [-611.6, -1044.8],
+      [-612.1, -1046.4],
+      [-610.4, -1051.1],
+      [-609.3, -1051.6],
+    ],
+    'asphalt:#a89f90',
+  ],
+]
+// The asphalt walk turns west of the chapel, out of the square end of the
+// drive. Buff gravel fills the open court between Richard Laws and Brian
+// Heap, and the strip at the wall.
 const walk: Vec2[] = [
   [-619.1, -995.5],
   [-617.4, -991.3],
   [-614.6, -986.3],
-  [-612.3, -984.6],
+  [-611.63, -984.5],
+  [-610, -985.9],
   [-609.1, -988.6],
   [-612, -992.2],
   [-613.6, -995.8],
@@ -238,20 +341,29 @@ const wallStrip: Vec2[] = [
   [-609.8, -1008.8],
   [-606.4, -1007.6],
 ]
-// Straight gravel walk to the orchard, visible in the college photographs
-// and on the 2026 map but absent from OpenStreetMap. Its line is estimated.
-const orchardWalk: [Vec2, Vec2] = [
-  [-640.6, -1011.2],
-  [-694, -1029.5],
+// Kerbed crescent of red blocks inside the gate, estimated from two photographs.
+const bay: Vec2[] = [
+  [-522.9, -948.7],
+  [-523.6, -948],
+  [-524.8, -948],
+  [-528, -949.1],
+  [-534, -950.9],
+  [-536.6, -951.9],
+  [-537.4, -952.8],
+  [-536.6, -953.9],
+  [-534.5, -954.2],
+  [-528, -952.6],
+  [-523.8, -951.1],
+  [-522.8, -950],
 ]
 const sunken: Vec2[] = [
-  [-631.6, -959.4],
-  [-630.6, -958.8],
+  [-637.1, -960.5],
+  [-631.1, -958.3],
+  [-630.4, -959],
   [-628.6, -963.2],
   [-624.6, -973.4],
   [-630.4, -976],
   [-632.2, -975.2],
-  [-637, -961],
 ]
 const sunkenNorth: Vec2[] = [
   [-629, -979.6],
@@ -265,31 +377,50 @@ const sunkenNorth: Vec2[] = [
 
 function surfaces(k: Kit) {
   const ring = (id: string) => line(id).slice(0, -1)
-  const yaw = 0.33
   pave(k, carPark, -0.024, drive, [island])
+  pave(k, forecourt, -0.0225, drive)
   pave(k, overflow, -0.024, drive)
+  for (const [floor, finish] of shelterFloors) pave(k, floor, -0.026, finish)
   pave(k, walk, -0.024, path)
   pave(k, court, -0.027, gravel)
   pave(k, wallStrip, -0.036, gravel)
-  pave(k, ring(courts.terrace), -0.019, buff, [], yaw)
-  pave(k, ring(courts.garden), -0.02, 'flags:#cdbd9f', [], yaw)
+  pave(k, ring(courts.terrace), -0.019, buff, [], collegeYaw)
+  joints(k, ring(courts.terrace), 0.75, -0.014, 'stone:#8f8370')
+  pave(k, ring(courts.garden), -0.02, 'flags:#cdbd9f', [], collegeYaw)
+  // Slot drain before the Garden Room doors.
+  const slot = (v: number) => turned([-642.8, -954.7], collegeYaw, 2.1, v)
+  strip(k, slot(-0.2), slot(-6.8), 0.05, -0.012, 'metal:#3a3836')
   strip(k, ...orchardWalk, 1.7, -0.031, gravel)
-  pave(k, island, -0.03, soil)
+  // The tarmac meets its kerb.
+  pave(k, [...bay.slice(0, 7), [-537.6, -950.4], [-525.4, -946.6], [-521.4, -946]], -0.026, 'asphalt:#c6c1b7')
+  pave(k, bay, -0.014, 'herringbone:#f2c4b2', [], collegeYaw)
+  edging(k, [...bay, bay[0]], 0.24, -0.019)
+  // The soil lies just below the kerb, above the drive that passes beside it.
+  pave(k, island, 0.02, soil)
+  scatter(island, 46, 7, 0.55, (x, z, i) => {
+    const wide = 0.62 + (i % 3) * 0.14
+    k.at(x, 0, z, i, () => k.convexGround(oval(wide, wide * 0.8), 0.028 + (i % 4) * 0.003, 'grass:#aab85e'))
+  })
   for (const bed of [sunken, sunkenNorth]) pave(k, bed, -0.031, soil)
-  // Raised kerb around the planted island.
   island.forEach((a, i) => {
     const b = island[(i + 1) % island.length]
-    const d = length(a, b)
-    k.at((a[0] + b[0]) / 2, 0.045, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
-      k.box(0, 0, 0, d + 0.1, 0.15, 0.13, 'stone:#aaa394')
+    k.at((a[0] + b[0]) / 2, 0.02, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
+      k.box(0, 0, 0, length(a, b) + 0.05, 0.16, 0.13, concrete)
     )
   })
-  for (const [ring, w] of [
-    [walk, 0.09],
-    [court, 0.12],
-  ] as const)
-    ring.slice(1).forEach((b, i) => strip(k, ring[i], b, w, -0.0345, kerb))
+  edging(k, walk, 0.09)
+  edging(k, court, 0.12)
+  edging(k, overflow.slice(5, 9), 0.13)
+  // Covers in the tarmac by door A.
+  for (const [u, out] of [
+    [7.3, 2.2],
+    [7.9, 3.1],
+  ])
+    k.at(...flat(norfolkFront(u, out)), collegeYaw, () =>
+      k.box(0, -0.015, 0, 0.6, 0.014, 0.45, 'metal:#6b5445')
+    )
 }
+const flat = ([x, z]: Vec2): [number, number, number] => [x, 0, z]
 
 const frontDoors: [Vec2, Vec2][] = [
   [
@@ -325,15 +456,8 @@ const frontDoors: [Vec2, Vec2][] = [
     [-590.95, -1038.8],
   ],
 ]
-// The Norfolk doors have a short paved approach. A flat flagged passage
-// runs between the Luzio and Geoffrey Cook ends.
+// A flat paved passage runs between the Luzio and Geoffrey Cook ends.
 function approaches(k: Kit) {
-  for (const id of doorPaths) {
-    // The mapped steps begin on the centreline of the drive. Pave its verge only.
-    const [a, b] = line(id)
-    const t = roadSection(ways.get('w136023189')!, 0).half / length(a, b)
-    strip(k, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], b, 1.9, -0.014, 'flags:#d9ccb0')
-  }
   // Level approach from the drive to the lodge porch, below the drive's edge.
   strip(k, [-538.28, -980.14], [-536.65, -979.58], 3.3, -0.034, 'flags:#d3cab8')
   // Spurs from the lawn paths to the six front doors of the Maisonettes and
@@ -342,14 +466,25 @@ function approaches(k: Kit) {
   const [a, b] = line('w147318900')
   strip(k, a, b, 1.9, -0.022, buff)
   for (const t of [0.14, 0.18, 0.22, 0.82, 0.86, 0.9])
-    k.at(a[0] + (b[0] - a[0]) * t, 0, a[1] + (b[1] - a[1]) * t, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
+    k.at(...flat(along(a, b, t)), Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
       k.box(0, -0.008, 0, 0.055, 0.02, 1.9, 'stone:#9d9584')
     )
+  // Two flights meet at the corner of the Millennium Garden. Both stop at
+  // the edges of one level landing.
+  const [corner] = pergola,
+    wide = 1.55
   for (const id of steps) {
     const p = line(id)
-    flight(k, p[0], p[1], 1.55)
-    if (p[2]) strip(k, p[1], p[2], 1.55, -0.02, 'flags:#cdbd9f')
+    const short = length(p[1], corner) < 0.05 ? wide / 2 / length(p[0], p[1]) : 0
+    flight(k, p[0], along(p[1], p[0], short), wide)
+    if (p[2]) strip(k, p[1], p[2], wide, -0.02, 'flags:#cdbd9f')
   }
+  rigid(k, terrainHeight(...corner) + 0.012, () =>
+    k.at(...flat(corner), collegeYaw, () => {
+      k.box(0, -0.2, 0, wide, 0.34, wide, 'brick:' + brick)
+      k.box(0, -0.015, 0, wide + 0.04, 0.03, wide + 0.04, 'stone:#cdc3ae')
+    })
+  )
 }
 
 function lampPosts(k: Kit) {
@@ -371,10 +506,15 @@ function lampPosts(k: Kit) {
   })
   for (const [x, z] of pathLights)
     k.at(x, 0, z, 0, () => {
-      k.cyl(0, 0.36, 0, 0.088, 0.088, 0.76, charcoal, 10)
-      k.cyl(0, 0.84, 0, 0.066, 0.066, 0.2, 'light:#dcd8c8', 10)
-      for (const y of [0.78, 0.84, 0.9]) k.cyl(0, y, 0, 0.092, 0.092, 0.022, charcoal, 10)
-      k.cyl(0, 0.97, 0, 0.05, 0.092, 0.06, charcoal, 10)
+      k.cyl(0, 0.36, 0, 0.088, 0.088, 0.76, charcoal, 8)
+      k.cyl(0, 0.84, 0, 0.066, 0.066, 0.2, 'light:#dcd8c8', 8)
+      for (const y of [0.78, 0.84, 0.9]) k.cyl(0, y, 0, 0.092, 0.092, 0.022, charcoal, 8)
+      k.cyl(0, 0.97, 0, 0.05, 0.092, 0.06, charcoal, 8)
+    })
+  for (const [x, z] of bollards)
+    k.at(x, 0, z, 0, () => {
+      k.cyl(0, 0.46, 0, 0.06, 0.06, 1.02, charcoal, 10)
+      k.cyl(0, 0.985, 0, 0.035, 0.06, 0.03, charcoal, 10)
     })
   k.at(cameraMast[0], 0, cameraMast[1], 0, () => {
     k.cyl(0, 0.55, 0, 0.1, 0.105, 1.2, steel, 10)
@@ -391,50 +531,110 @@ function lampPosts(k: Kit) {
     })
 }
 
+type Print = {
+  text: string
+  at: Vec2
+  size: number
+  align?: CanvasTextAlign
+  tint?: string
+  weight?: number
+}
+/** Several printed lines on one sheet, placed in metres from its upper left corner. */
+function sheet(
+  w: number,
+  h: number,
+  panels: [x: number, y: number, w: number, h: number, tint: string][],
+  prints: Print[],
+  font = 'Arial, sans-serif'
+) {
+  const px = 360
+  const { map, onBeforeRender } = paintedSheet(Math.round(w * px), Math.round(h * px), (ctx) => {
+    for (const [x, y, u, v, tint] of panels) {
+      ctx.fillStyle = tint
+      ctx.fillRect(x * px, y * px, u * px, v * px)
+    }
+    ctx.textBaseline = 'middle'
+    for (const { text, at, size, align = 'left', tint = '#f4f3ee', weight = 500 } of prints) {
+      ctx.fillStyle = tint
+      ctx.textAlign = align
+      ctx.font = `${weight} ${size * px}px ${font}`
+      ctx.fillText(text, at[0] * px, at[1] * px)
+    }
+  })
+  const material = new T.MeshStandardMaterial({
+    map,
+    roughness: 0.55,
+    emissiveMap: map,
+    emissive: 0x534c42,
+    alphaTest: 0.42,
+  })
+  material.onBeforeRender = onBeforeRender
+  return (k: Kit, x: number, y: number, z: number, yaw = 0) => {
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
+    mesh.position.set(x, y, z)
+    mesh.rotation.y = yaw
+    k.mountSign(mesh)
+  }
+}
+
 function signs(k: Kit) {
-  const blue = '#2f86c4',
-    plate = '#3e3b3c',
-    white = '#f4f3ee',
-    style = { font: 'Arial, sans-serif', weight: 500, border: false, height: 0.7 }
-  for (const [[x, z], yaw, text] of fingerposts)
-    k.at(x, 0, z, yaw, () => {
-      k.box(0, 1.24, 0, 0.13, 2.52, 0.075, blue)
-      const h = 0.13 * text.length + 0.09
-      k.box(0.47, 2.18 - h / 2, 0, 0.82, h, 0.04, plate)
-      text.forEach((label, i) => {
-        for (const side of [-1, 1])
-          k.sign(
-            0.47,
-            2.18 - 0.11 - i * 0.13,
-            side * 0.022,
-            0.78,
-            0.115,
-            label,
-            plate,
-            white,
-            side < 0 ? Math.PI : 0,
-            style
-          )
-      })
+  // One slim navy post. Small white text starts at the outer end of each blade.
+  const navy = '#1a2c3c'
+  const [[post]] = fingerposts
+  k.at(...flat(post), 0, () => k.box(0, 1.19, 0, 0.085, 2.46, 0.085, navy))
+  for (const [p, yaw, text] of fingerposts)
+    k.at(...flat(p), yaw, () => {
+      const w = 0.78,
+        h = 0.42,
+        x = 0.04 + w / 2,
+        y = 2.41 - h / 2
+      k.box(x, y, 0, w, h, 0.045, navy)
+      for (const side of [1, -1]) {
+        const lines = text.map(
+          (label, i): Print => ({
+            text: label,
+            at: [side > 0 ? w - 0.05 : 0.05, 0.075 + i * 0.078],
+            size: 0.066,
+            align: side > 0 ? 'right' : 'left',
+          })
+        )
+        sheet(w, h, [[0, 0, w, h, navy]], lines)(k, x, y, side * 0.024, side > 0 ? 0 : Math.PI)
+      }
     })
-  // October 2019 view through the gate. Reception is to the right, with the
-  // chapel, accommodation and parking straight ahead.
-  k.at(welcomeSign.centre[0], 0, welcomeSign.centre[1], welcomeSign.yaw, () => {
-    const board = '#2367b0'
+  // View through the gate of September 2019. Reception is to the right, with
+  // the chapel, accommodation and parking straight ahead. A photograph of July
+  // 2025 shows a bright blue fingerpost on the island, with illegible text.
+  // It is not known whether this slab still stands beside it.
+  k.at(...flat(welcomeSign.centre), welcomeSign.yaw, () => {
+    const board = '#2367b0',
+      plate = '#3e3b3c'
     k.box(0, 0.78, 0, 1.02, 1.62, 0.13, plate)
     k.box(0, 1.83, 0, 1.02, 0.52, 0.13, board)
-    k.sign(0.13, 1.92, 0.067, 0.66, 0.15, "St Edmund's", board, '#ffffff', 0, { ...style, height: 0.85 })
-    k.sign(0, 1.77, 0.067, 0.42, 0.15, 'College', board, '#ffffff', 0, { ...style, height: 0.85 })
-    arms(k, -0.36, 1.85, 0.07, 0.2)
-    const rows: [string, number, number][] = [
-      ['Reception  →', 0.05, 0.66],
-      ['↑  Chapel', -0.12, 0.44],
-      ['↑  Accommodation', 0.03, 0.74],
-      ['↑  Parking', -0.11, 0.46],
+    const [w, h] = [1.02, 2.07]
+    const name = (text: string, y: number): Print => ({ text, at: [0.34, y], size: 0.11, tint: '#ffffff' })
+    const row = (text: string, y: number): Print[] => [
+      { text, at: [0.25, y], size: 0.082 },
+      { text: '↑', at: [0.05, y], size: 0.095 },
     ]
-    rows.forEach(([text, x, w], i) =>
-      k.sign(x, 1.42 - i * 0.14 - (i ? 0.06 : 0), 0.067, w, 0.11, text, plate, white, 0, style)
-    )
+    sheet(
+      w,
+      h,
+      [
+        [0, 0, w, 0.52, board],
+        [0, 0.52, w, h - 0.52, plate],
+        [0, 0.52, w, 0.012, '#a9b9cc'],
+      ],
+      [
+        name("St Edmund's", 0.18),
+        name('College', 0.31),
+        { text: 'Reception', at: [0.25, 0.73], size: 0.082 },
+        { text: '→', at: [0.88, 0.73], size: 0.095 },
+        ...row('Chapel', 0.91),
+        ...row('Accommodation', 1.035),
+        ...row('Parking', 1.16),
+      ]
+    )(k, 0, 2.09 - h / 2, 0.067)
+    arms(k, -0.34, 1.85, 0.07, 0.2)
   })
 }
 
@@ -482,22 +682,62 @@ function battered(k: Kit, foot: number, top: number, y: number, h: number, finis
 }
 
 function entrance(k: Kit) {
+  const names = sheet(
+    0.88,
+    0.26,
+    [
+      [0, 0, 0.88, 0.125, '#27324a'],
+      [0.2, 0.14, 0.48, 0.12, '#27324a'],
+    ],
+    [
+      { text: 'SAINT·EDMUNDS', at: [0.44, 0.068], size: 0.088 },
+      { text: 'COLLEGE', at: [0.44, 0.205], size: 0.088 },
+    ].map((p): Print => ({ ...p, at: p.at as Vec2, align: 'center', tint: '#b59a5a', weight: 600 })),
+    'Georgia, serif'
+  )
+  // Weathered concrete in two stages, scaled from the cars and eye level of
+  // the 2008 and 2019 photographs.
+  const cast = 'plaster:#b4b1a3'
   for (const [x, z] of gatePiers)
     rigid(k, terrainHeight(x, z), () =>
       k.at(x, 0, z, gateYaw, () => {
-        const stone = 'stone:#d9d4c8'
-        battered(k, 0.56, 0.5, -0.25, 1.35, stone)
-        k.box(0, 1.11, 0, 1.06, 0.07, 1.06, 'stone:#c4beb0')
-        battered(k, 0.49, 0.42, 1.14, 1.2, stone)
-        k.box(0, 2.35, 0, 0.88, 0.06, 0.88, 'stone:#c4beb0')
-        arms(k, 0, 1.76, 0.49, 0.5)
-        k.sign(0, 0.98, 0.535, 0.98, 0.15, 'SAINT·EDMUNDS', '#27324a', '#cda955', 0, { weight: 600 })
-        k.sign(0, 0.82, 0.54, 0.62, 0.14, 'COLLEGE', '#27324a', '#cda955', 0, { weight: 600 })
+        k.box(0, -0.06, 0, 1.12, 0.4, 1.12, cast)
+        battered(k, 0.5, 0.45, 0.14, 0.91, cast)
+        k.box(0, 1.03, 0, 0.9, 0.04, 0.9, cast)
+        battered(k, 0.42, 0.365, 1.05, 0.82, cast)
+        battered(k, 0.365, 0.335, 1.87, 0.03, cast)
+        k.box(0, 1.89, 0, 0.67, 0.02, 0.67, cast)
+        arms(k, 0, 1.48, 0.425, 0.44)
+        names(k, 0, 0.9, 0.47)
       })
     )
-  // Drain across the threshold.
+  // Tarmac fills the opening from the road and narrows to the drive inside.
+  // It covers the footways, which cross the drive at the same level.
   const [a, b] = gatePiers
-  strip(k, a, b, 0.16, 0.004, 'grate:#6b6861')
+  const centre = along(a, b, 0.5),
+    half = length(a, b) / 2 - 0.5
+  const at = (u: number, v: number) => turned(centre, gateYaw, u, v)
+  pave(
+    k,
+    [
+      [-half, 0.5],
+      [-half - 1.2, 8.8],
+      [half + 1.2, 8.8],
+      [half, 0.5],
+      [half, -0.5],
+      [1.85, -6.2],
+      [-1.85, -6.2],
+      [-half, -0.5],
+    ].map(([u, v]) => at(u, v)),
+    -0.012,
+    'asphalt:#c6c1b7'
+  )
+  for (const s of [-1, 1])
+    for (const inset of [0.12, 0.27])
+      strip(k, at(s * (half - inset), 0.7), at(s * (half + 1.05 - inset), 8), 0.075, -0.004, 'marking:#bd9f52')
+  // Concrete channel across the threshold with a short iron grate.
+  strip(k, a, b, 0.2, 0.002, 'stone:#aaa69b')
+  strip(k, along(a, b, 0.36), along(a, b, 0.64), 0.11, 0.006, 'grate:#6b6861')
 }
 
 const shades = ['#55733a', '#66823f', '#4c6a3b', '#718b4c', '#5e7a49']
@@ -516,21 +756,122 @@ function clippedHedge(k: Kit, a: Vec2, b: Vec2, depth: number, height: number, s
   }
 }
 
-// Upright grasses, lavender and red-hot pokers. A few splayed blades, with
-// a separate flower head on every second stem.
-function tuft(k: Kit, x: number, z: number, h: number, tint: string, flower?: string, n = 9) {
-  for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + x * 3,
-      lean = i ? 0.16 + (i % 4) * 0.12 : 0,
-      size = h * (0.72 + ((i * 5) % 4) * 0.1)
-    const u = Math.cos(a) * lean * h,
-      v = Math.sin(a) * lean * h
-    k.rod(x + u * 0.2, -0.05, z + v * 0.2, x + u, size, z + v, 0.007 + h * 0.008, tint, 3)
-    if (flower && i % 2 === 0) {
-      const w = h < 0.5 ? 0.05 : 0.036
-      k.box(x + u, size, z + v, w, h < 0.5 ? 0.045 : h * 0.24, w, flower, 0, a)
+// Leaves, blades and petals are pairs of plain triangles about a fold. They
+// join one matte mesh, so a dense plant costs less than a few solid balls.
+type Point = [number, number, number]
+type Rand = ReturnType<typeof rng>
+function blade(k: Kit, root: Point, mid: Point, tip: Point, a: number, half: number, tint: string) {
+  const u = -Math.sin(a) * half,
+    v = Math.cos(a) * half
+  k.tri(root, [mid[0] + u, mid[1], mid[2] + v], tip, tint)
+  k.tri(root, tip, [mid[0] - u, mid[1], mid[2] - v], tint)
+}
+/** A leaf reaching out towards a. Its tip falls by a share of its length. */
+function leaf(k: Kit, [x, y, z]: Point, a: number, fall: number, size: number, tint: string, half = 0.2) {
+  const c = Math.cos(a) * size,
+    s = Math.sin(a) * size
+  blade(
+    k,
+    [x, y, z],
+    [x + c * 0.5, y - fall * size * 0.3, z + s * 0.5],
+    [x + c, y - fall * size, z + s],
+    a,
+    size * half,
+    tint
+  )
+}
+
+type Bloom = (k: Kit, tip: Point, a: number) => void
+/** Lavender and poker heads as two crossed blades. */
+const spike =
+  (h: number, half: number, tint: string): Bloom =>
+  (k, [x, y, z]) => {
+    for (const a of [0, Math.PI / 2])
+      blade(k, [x, y - h * 0.3, z], [x, y + h * 0.1, z], [x, y + h * 0.7, z], a, half, tint)
+  }
+/** A daffodil facing outwards: six petals about a short cup. */
+const daffodil =
+  (petal: string): Bloom =>
+  (k, [x, y, z], a) => {
+    const c = Math.cos(a),
+      s = Math.sin(a)
+    const at = (r: number, t: number, out: number): Point => [
+      x + c * (out - 0.35 * r * Math.sin(t)) - s * r * Math.cos(t),
+      y + 0.35 * out + r * Math.sin(t),
+      z + s * (out - 0.35 * r * Math.sin(t)) + c * r * Math.cos(t),
+    ]
+    for (let i = 0; i < 6; i++) {
+      const t = (i * Math.PI) / 3
+      k.tri(at(0.026, t - 0.62, 0), at(0.056, t, 0.004), at(0.026, t + 0.62, 0), petal)
+      if (i % 2) k.tri(at(0.019, t, 0.006), at(0.019, t + 2.1, 0.006), at(0, 0, 0.04), '#eaa838')
     }
   }
+const yellow = daffodil('#f3ce3c'),
+  cream = daffodil('#f3ecd2')
+
+/** Splayed grass blades, with a flower head on every third tip. */
+function tuft(k: Kit, x: number, z: number, h: number, tint: string, bloom?: Bloom, n = 12) {
+  rigid(k, k.ground(x, z), () => {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + x * 3,
+        lean = h * (0.14 + (i % 4) * 0.13),
+        size = h * (0.72 + ((i * 5) % 4) * 0.1)
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      const tip: Point = [x + c * lean, size, z + s * lean]
+      blade(
+        k,
+        [x + c * 0.03, -0.04, z + s * 0.03],
+        [x + c * lean * 0.4, size * 0.62, z + s * lean * 0.4],
+        tip,
+        a,
+        0.007 + h * 0.013,
+        tint
+      )
+      if (bloom && i % 3 === 0) bloom(k, [tip[0], tip[1] + h * 0.08, tip[2]], a)
+    }
+  })
+}
+/** Arched fronds about one crown. */
+function fern(k: Kit, x: number, z: number, h: number, tint: string) {
+  rigid(k, k.ground(x, z), () => {
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.4 + z,
+        out = h * (0.5 + (i % 3) * 0.2)
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      blade(
+        k,
+        [x, 0, z],
+        [x + c * out * 0.55, h * (0.95 - (i % 3) * 0.12), z + s * out * 0.55],
+        [x + c * out * 1.25, h * 0.6, z + s * out * 1.25],
+        a,
+        h * 0.12,
+        tint
+      )
+    }
+  })
+}
+/** A cushion of leaves shingled outwards over a dark core. */
+function mound(k: Kit, x: number, z: number, wide: number, high: number, tints: string[], r: Rand, n = 21) {
+  rigid(k, k.ground(x, z), () => {
+    k.cyl(x, high * 0.3, z, wide * 0.32, wide * 0.72, high * 0.66, '#36452a', 6)
+    const size = wide * 0.55
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + r(0.6),
+        t = Math.sqrt((i + 0.5) / n)
+      const d = wide * t * 0.72
+      leaf(
+        k,
+        [x + Math.cos(a) * d, high * (1 - t * t * 0.82), z + Math.sin(a) * d],
+        a + r(2) - 1,
+        t * 0.85 + r(0.3) - 0.1,
+        size * (0.8 + r(0.5)),
+        tints[i % tints.length],
+        0.27
+      )
+    }
+  })
 }
 
 function inside([x, z]: Vec2, ring: Vec2[]) {
@@ -542,7 +883,14 @@ function inside([x, z]: Vec2, ring: Vec2[]) {
   }
   return hit
 }
-function scatter(ring: Vec2[], n: number, seed: number, plant: (x: number, z: number, i: number) => void) {
+/** Spread n plants evenly, at least the margin inside a bed. */
+function scatter(
+  ring: Vec2[],
+  n: number,
+  seed: number,
+  margin: number,
+  plant: (x: number, z: number, i: number, r: Rand) => void
+) {
   const r = rng(seed)
   const xs = ring.map((p) => p[0]),
     zs = ring.map((p) => p[1])
@@ -550,28 +898,37 @@ function scatter(ring: Vec2[], n: number, seed: number, plant: (x: number, z: nu
     z0 = Math.min(...zs)
   const w = Math.max(...xs) - x0,
     h = Math.max(...zs) - z0
-  for (let i = 0, tries = 0; i < n && tries < n * 9; tries++) {
-    const p: Vec2 = [x0 + r(w), z0 + r(h)]
-    if (inside(p, ring)) plant(...p, i++)
+  const fits = (p: Vec2) =>
+    inside(p, ring) && ring.every((a, j) => nearest(...p, a, ring[(j + 1) % ring.length]) > margin ** 2)
+  for (let i = 0, step = seed; i < n && step < seed + n * 12; step++) {
+    // Steps of the plastic number leave no clumps or bare patches.
+    const p: Vec2 = [x0 + ((step * 0.7548777) % 1) * w, z0 + ((step * 0.5698403) % 1) * h]
+    if (fits(p)) plant(...p, i++, r)
   }
 }
 
+const greens = [
+  ['#5d7f45', '#6f9150', '#4c6d3c'],
+  ['#73876c', '#849678', '#617559'],
+  ['#74903f', '#8ba04a', '#5f7d38'],
+  ['#3f6040', '#4f7348', '#35523a'],
+]
 function planting(k: Kit) {
   hedges.forEach(([a, b, depth, height], i) => clippedHedge(k, a, b, depth, height, 91 + i))
-  const lavender = '#8d7ba6',
-    poker = '#d8683a',
-    straw = '#c3b27c'
+  // Dense shrubs, silver lavender, grasses and red-hot pokers cover nearly
+  // all the soil in the photographs from the library and the terrace.
+  const lavender = spike(0.13, 0.022, '#8d7ba6'),
+    poker = spike(0.24, 0.034, '#dd5f2c')
   for (const [bed, n, seed] of [
-    [sunken, 40, 17],
-    [sunkenNorth, 34, 29],
+    [sunken, 118, 17],
+    [sunkenNorth, 60, 29],
   ] as const)
-    scatter(bed, n, seed, (x, z, i) => {
-      if (i % 3 === 0)
-        k.ball(x + 0.4, 0.04, z, 0.52, 0.2, 0.46, 'grass:' + ['#93a350', '#7f9850', '#a3a765'][(i % 9) / 3])
-      if (i % 4 === 0) tuft(k, x, z, 0.5, '#7f9a50')
-      else if (i % 4 === 1) tuft(k, x, z, 0.62, '#98a582', lavender)
-      else if (i % 4 === 2) tuft(k, x, z, 0.95, straw)
-      else tuft(k, x, z, 0.72, '#7c9550', i % 8 === 3 ? poker : undefined)
+    scatter(bed, n, seed, 0.42, (x, z, i, r) => {
+      if (i % 8 === 0) mound(k, x, z, 0.74, 0.9, greens[(i / 8) % 4], r, 46)
+      else if (i % 2 === 0) mound(k, x, z, 0.62, 0.36 + r(0.16), greens[(i / 2) % 4], r)
+      else if (i % 8 === 1) tuft(k, x, z, 0.55, '#98a582', lavender, 15)
+      else if (i % 8 === 3) tuft(k, x, z, 0.92, '#5e7f41', poker, 15)
+      else tuft(k, x, z, i % 8 === 5 ? 0.62 : 0.8, i % 8 === 5 ? '#6f9150' : '#8d9a55', undefined, 15)
     })
   // Boulders and railway sleepers hold the planted bank below the path.
   const rock = rng(41)
@@ -582,7 +939,7 @@ function planting(k: Kit) {
     [-624.1, -986.6],
     [-630.6, -963.6],
   ])
-    k.ball(x, 0.12, z, 0.36 + rock(0.16), 0.24, 0.3 + rock(0.1), '#857f73')
+    k.ball(x, 0.1, z, 0.38 + rock(0.16), 0.26, 0.3 + rock(0.1), 'stone:#9a9588')
   for (const [a, b] of [
     [
       [-629.2, -960.4],
@@ -596,57 +953,218 @@ function planting(k: Kit) {
     k.at((a[0] + b[0]) / 2, 0.05, (a[1] + b[1]) / 2, Math.atan2(a[1] - b[1], b[0] - a[0]), () =>
       k.box(0, -0.02, 0, length(a, b), 0.2, 0.14, timber)
     )
-  // Low cover on the entrance island, then the bed along the south front.
-  scatter(island, 34, 53, (x, z, i) => {
-    k.ball(x, 0.02, z, 0.5, 0.17 + (i % 3) * 0.04, 0.44, 'grass:' + ['#93a350', '#7f9850', '#6a8348'][i % 3])
-    if (i % 3 === 0) tuft(k, x, z, 0.6, '#87a052')
-  })
-  const [first, second] = norfolkDoors
-  for (const [from, to] of [
-    [1.2, first - 1.3],
-    [first + 1.3, second - 1.3],
-    [second + 1.3, 50],
-  ]) {
-    strip(k, norfolkFront(from, 0.75), norfolkFront(to, 0.75), 1.3, -0.029, soil)
-    for (let u = from + 0.6, i = 0; u < to; u += 1.3, i++)
-      tuft(
-        k,
-        ...norfolkFront(u, 0.75 + (i % 3) * 0.2),
-        0.42 + (i % 4) * 0.09,
-        shades[i % 5],
-        i % 5 === 2 ? '#c9798d' : undefined
-      )
+  // Pale ground cover fills the entrance island up to its kerb, with ferns
+  // by the sign and towards the parked cars.
+  scatter(island, 66, 53, 0.42, (x, z, i, r) =>
+    mound(k, x, z, 0.46, 0.16 + r(0.08), i % 4 ? ['#8b9c42', '#7a9647', '#9aa850'] : greens[0], r, 18)
+  )
+  for (const [x, z] of [
+    [-552.1, -958.9],
+    [-551.6, -959.8],
+    [-553.4, -958.2],
+    [-555.2, -961.2],
+    [-558.1, -961.9],
+    [-560.6, -963.1],
+    [-562.9, -963.3],
+  ])
+    fern(k, x, z, 0.62 + ((x * 7) % 1) * 0.12, '#7d9450')
+  for (let i = 0; i < 6; i++) {
+    const p = along(bay[8], bay[10], (i + 0.4) / 6)
+    mound(k, p[0], p[1] + 0.35, 0.55, 0.5, greens[i % 2], rng(60 + i), 32)
   }
-  // Clipped yew by the laundry door.
-  k.cyl(-599.1, 0.85, -1042.3, 0.16, 0.56, 1.8, 'grass:#7f8a3c', 9)
-  // Daffodil and rough grass margins of the orchard path.
-  const [p, q] = orchardWalk
-  for (let s = 5; s < length(p, q); s += 1.15)
-    for (const side of [-1, 1]) {
-      const t = s / length(p, q)
-      tuft(
-        k,
-        p[0] + (q[0] - p[0]) * t + side * 0.45,
-        p[1] + (q[1] - p[1]) * t - side * 1.32,
-        0.36,
-        '#86a354',
-        '#f0ead0',
-        5
-      )
+  // Bed along the south front, up to the tarmac.
+  const [first, second] = norfolkDoors
+  for (const [from, to, deep] of [
+    [4.7, first - 1.3, 1.25],
+    [first + 1.3, second - 1.3, 1.5],
+    [second + 1.3, 56.6, 1.5],
+  ]) {
+    strip(k, norfolkFront(from, 0.1 + deep / 2), norfolkFront(to, 0.1 + deep / 2), deep, -0.029, soil)
+    for (let u = from + 0.6, i = 0; u < to - 0.4; u += 0.95, i++) {
+      const p = norfolkFront(u, deep - 0.3 - (i % 3) * 0.25)
+      if (i % 3 === 1) mound(k, ...p, 0.42, 0.36, greens[i % 4], rng(200 + i))
+      else
+        tuft(
+          k,
+          ...p,
+          0.42 + (i % 4) * 0.09,
+          shades[i % 5],
+          i % 5 === 2 ? spike(0.09, 0.03, '#c9798d') : undefined
+        )
     }
+  }
+  orchardFlowers(k)
+  flatsBorder(k)
+  weepingCherry(k)
 }
+
+/** Clumps of daffodils, thick along the orchard path and round its apple trees. */
+function orchardFlowers(k: Kit) {
+  const r = rng(71)
+  const clump = (x: number, z: number, i: number) =>
+    tuft(
+      k,
+      x,
+      z,
+      0.34 + r(0.08),
+      i % 3 ? '#4f7a3c' : '#5d8746',
+      i % 5 < 2 ? undefined : i % 6 ? yellow : cream,
+      9
+    )
+  const [p, q] = orchardWalk
+  const d = length(p, q),
+    yaw = Math.atan2(p[1] - q[1], q[0] - p[0])
+  let n = 0
+  for (let s = 5; s < d; s += 0.62)
+    for (const side of [-1, 1]) clump(...turned(p, yaw, s + r(0.5) - 0.25, side * (1.2 + r(0.8))), n++)
+  const apples = collegeTrees
+    .filter((t) => t.tags.genus === 'Malus')
+    .sort((a, b) => nearest(...a.point, p, q) - nearest(...b.point, p, q))
+  for (const { point } of apples.slice(0, 4))
+    for (let i = 0; i < 7; i++) clump(...turned(point, i * 0.9, 0.65 + r(0.25)), n++)
+}
+
+/** Clipped yew, climber, hedge and spring flowers at the foot of the Flats. */
+function flatsBorder(k: Kit) {
+  const wall: [Vec2, Vec2] = [
+    [-599.7, -1044.6],
+    [-589.1, -1041.1],
+  ]
+  const yaw = Math.atan2(wall[0][1] - wall[1][1], wall[1][0] - wall[0][0])
+  strip(k, turned(wall[0], yaw, 0.1, 0.55), turned(wall[1], yaw, -0.3, 0.55), 1.1, -0.029, soil)
+  const r = rng(37)
+  rigid(k, k.ground(...yew), () =>
+    k.at(...flat(yew), 0, () => {
+      // A fat egg, broadest below the middle and trimmed close.
+      k.ball(0, 1.16, 0, 0.67, 1.27, 0.67, '#4b5923')
+      const tints = ['#6c7c31', '#5f702c', '#788738', '#546428']
+      for (let i = 0; i < 430; i++) {
+        const t = r(1),
+          a = r(Math.PI * 2)
+        const y = 0.02 + t * 2.4,
+          wide = 0.8 * Math.sqrt(Math.max(0.03, 1 - ((y - 1.15) / 1.42) ** 2))
+        const c = Math.cos(a) * wide,
+          s = Math.sin(a) * wide
+        blade(
+          k,
+          [c * 0.86, y - 0.04, s * 0.86],
+          [c * 1.03, y + 0.09, s * 1.03],
+          [c * 1.01, y + 0.26, s * 1.01],
+          a + r(1) - 0.5,
+          0.075,
+          tints[i % 4]
+        )
+      }
+    })
+  )
+  const [a, b] = storeHedge
+  clippedHedge(k, a, b, 0.8, 1.35, 97)
+  // The climber is thin at the foot and bushy below the upper windows.
+  rigid(k, k.ground(...turned(wall[0], yaw, 0.8)), () =>
+    k.at(...flat(turned(wall[0], yaw, 0.85)), yaw, () => {
+      for (const [u, v] of [
+        [-0.3, -0.5],
+        [0.1, 0.2],
+        [0.3, 0.6],
+      ])
+        k.rod(u * 0.5, 0, 0.1, v, 2.9, 0.09, 0.018, '#5a4a3b', 5)
+      for (let i = 0; i < 170; i++) {
+        const y = 0.5 + 2.9 * Math.sqrt(r(1)),
+          half = y > 2.3 ? 0.8 : 0.4
+        leaf(
+          k,
+          [(r(2) - 1) * half, y, 0.05 + r(0.14)],
+          Math.PI / 2 + r(1.6) - 0.8,
+          0.5 + r(0.4),
+          0.17 + r(0.08),
+          ['#8fae46', '#a6bf58', '#769a3c'][i % 3],
+          0.28
+        )
+      }
+    })
+  )
+  for (let i = 0; i < 9; i++)
+    tuft(k, ...turned(yew, yaw, (i - 3) * 0.24, 0.86 + (i % 2) * 0.16), 0.4, '#4f7a3c', yellow)
+  // A loose drift on the open lawn.
+  for (let i = 0; i < 9; i++)
+    tuft(k, -597.6 + r(2.6), -1037.4 + r(1.6), 0.36, '#4f7a3c', i % 5 ? yellow : cream, 10)
+}
+
+// The weeping cherry of the March 2024 photographs, about 5.6 m across and
+// 3.4 m high. Two leaning stems carry arched limbs and hanging blossom. The
+// skirt is lifted where it reaches the two paths beside it.
+function weepingCherry(k: Kit) {
+  const r = rng(143)
+  const [x, z] = cherry
+  k.at(x, 0, z, 0, () => k.convexGround(oval(1.9, 1.1), -0.029, soil))
+  const paths = line('w147318922')
+  const lift = (u: number, v: number) =>
+    paths.slice(1).some((b, i) => nearest(x + u, z + v, paths[i], b) < 1.25 ** 2)
+  const dome = (d: number) => 3.35 - 0.16 * d * d
+  rigid(k, k.ground(x, z), () =>
+    k.at(x, 0, z, 0, () => {
+      const bark = '#43332d'
+      for (const s of [-1, 1]) {
+        k.rod(s * 0.12, -0.05, 0, s * 0.2, 1, s * 0.1, 0.12, bark, 7)
+        k.rod(s * 0.2, 0.98, s * 0.1, s * 0.62, 2.1, s * 0.3, 0.09, bark, 6)
+        for (let i = 0; i < 5; i++) {
+          const a = s * 0.6 + (s > 0 ? 0 : Math.PI) + (i - 2) * 0.62,
+            d = 1.1 + (i % 3) * 0.4
+          const c = Math.cos(a) * d,
+            e = Math.sin(a) * d
+          k.rod(s * 0.6, 2.05, s * 0.3, c * 0.75, dome(d) - 0.12, e * 0.75, 0.04, bark, 5)
+          k.rod(c * 0.75, dome(d) - 0.12, e * 0.75, c * 1.45, dome(d) - 0.35, e * 1.45, 0.022, bark, 4)
+        }
+      }
+      const blossom = ['#d9a3b0', '#cf94a4', '#b98791', '#e3b9c2', '#a97f7f']
+      const strands = 330
+      for (let i = 0; i < strands; i++) {
+        const a = i * 2.39996,
+          from = 2.4 * Math.sqrt((i + 0.5) / strands)
+        const c = Math.cos(a),
+          s = Math.sin(a)
+        const out = Math.min(2.8, from + 0.3 + r(0.3))
+        const foot = lift(c * out, s * out) ? 2.1 : from < 1.5 ? 2.3 : 0.55 + r(0.8)
+        const top = dome(from) + r(0.16)
+        const n = Math.max(2, Math.round((top - foot) / 0.36))
+        // Each strand arches out, then hangs straight. Its sprays turn freely.
+        const reach = (t: number) => from + (out - from) * Math.min(1, t * 2.2)
+        for (let j = 0; j < n; j++) {
+          const d = reach(j / n),
+            end = reach((j + 1) / n) + 0.02,
+            y = top + ((foot - top) * j) / n
+          const u = r(0.16) - 0.08,
+            v = r(0.16) - 0.08
+          blade(
+            k,
+            [c * d, y, s * d],
+            [c * d + u, y - 0.12 - r(0.1), s * d + v],
+            [c * end + u * 0.4, y - 0.34 - r(0.1), s * end + v * 0.4],
+            r(Math.PI),
+            0.026 + r(0.03),
+            blossom[Math.floor(r(5))]
+          )
+        }
+      }
+    })
+  )
+  for (let i = 0; i < 10; i++)
+    tuft(k, x - 1.7 + i * 0.36, z + 0.75 + (i % 3) * 0.14, 0.34, '#4f7a3c', yellow, 10)
+}
+const oval = (a: number, b: number): Vec2[] =>
+  Array.from({ length: 14 }, (_, i) => [a * Math.cos((i * Math.PI) / 7), -b * Math.sin((i * Math.PI) / 7)])
 
 // Posts carry separate wires, so gaps stay open to the planting behind.
 function rail(
   k: Kit,
   [a, b]: [Vec2, Vec2],
-  opts: { bay: number; h: number; foot?: number; wood?: boolean; wires: number }
+  opts: { bay: number; h: number; foot?: number; wood?: boolean; hand?: string; wires: number }
 ) {
   const d = length(a, b),
     n = Math.max(1, Math.round(d / opts.bay))
   const foot = opts.foot ?? 0
   const yaw = Math.atan2(a[1] - b[1], b[0] - a[0])
-  const at = (t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+  const at = (t: number) => along(a, b, t)
   for (let i = 0; i <= n; i++) {
     const [x, z] = at(i / n)
     k.at(x, 0, z, yaw, () => {
@@ -654,10 +1172,19 @@ function rail(
       else k.box(0, foot + opts.h / 2, 0, 0.05, opts.h, 0.05, steel)
     })
     if (i === n) break
+    // A round timber handrail runs a little past the end posts.
+    if (opts.hand) {
+      const p = at((i - (i ? 0 : 0.04)) / n),
+        q = at((i + (i < n - 1 ? 1 : 1.04)) / n)
+      const y = foot + opts.h
+      absolute(k, () =>
+        k.rod(p[0], k.ground(...p) + y, p[1], q[0], k.ground(...q) + y, q[1], 0.035, opts.hand!, 10)
+      )
+    }
     const [u, v] = at((i + 0.5) / n)
     k.at(u, 0, v, yaw, () => {
       if (opts.wood) k.box(0, foot + opts.h + 0.02, 0, d / n + 0.02, 0.055, 0.15, timber)
-      else k.box(0, foot + opts.h, 0, d / n + 0.02, 0.045, 0.06, steel)
+      else if (!opts.hand) k.box(0, foot + opts.h, 0, d / n + 0.02, 0.045, 0.06, steel)
       for (let j = 0; j < opts.wires; j++)
         k.box(0, foot + ((j + 1) * opts.h) / (opts.wires + 1), 0, d / n, 0.011, 0.011, steel)
     })
@@ -679,7 +1206,13 @@ function sunkenGarden(k: Kit) {
     })
     rail(k, [a, b], { bay: 1.6, h: 0.86, foot: 0.34, wires: 4 })
   })
-  rail(k, terraceRail, { bay: 1.5, h: 1.08, wires: 6 })
+  // Pale kerb stones stand under the wires on the garden side.
+  rail(k, terraceRail, { bay: 1.5, h: 1.08, hand: '#8f6d50', wires: 9 })
+  const [p, q] = terraceRail
+  k.at(...flat(along(p, q, 0.5)), Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+    for (let i = 0; i < 9; i++)
+      k.box((i - 4) * 0.66, 0.05, -0.19, 0.65, 0.2, 0.28, i % 2 ? 'stone:#e6dcc4' : 'stone:#dcd3bd')
+  })
   // Weathered boards across the bridge, just above the walking plane.
   const { from, to, half } = bridge
   const d = length(from, to),
@@ -719,8 +1252,38 @@ function bench(k: Kit) {
   }
 }
 
+/** Plank table on square legs, with a backed bench along each side. */
+function plankTable(k: Kit) {
+  for (let i = 0; i < 6; i++) k.box(0, 0.73, (i - 2.5) * 0.145, 1.7, 0.04, 0.132, '#7a6555')
+  for (const v of [-1, 1]) {
+    for (const u of [-0.74, 0.74]) k.box(u, 0.35, v * 0.34, 0.09, 0.72, 0.09, darkWood)
+    k.box(0, 0.65, v * 0.36, 1.5, 0.11, 0.04, darkWood)
+    k.at(0, 0, v * 0.78, v < 0 ? 0 : Math.PI, () => bench(k))
+  }
+}
+
+// Low platform before the boarded wall of the Garden Room: three courses of
+// broad boards and an oversailing slatted top on a pale plinth.
+function platform(k: Kit) {
+  const { w, d } = terraceSeat
+  k.box(0, 0.04, 0, w - 0.26, 0.2, d - 0.26, 'stone:#d9ccb0')
+  for (let i = 0; i < 3; i++)
+    k.box(0, 0.195 + i * 0.113, 0, w - 0.08, 0.105, d - 0.08, i % 2 ? '#80522f' : teak)
+  k.box(0, 0.46, 0, w - 0.16, 0.04, d - 0.16, '#2f2620')
+  const n = Math.round(w / 0.145)
+  for (let i = 0; i < n; i++)
+    k.box(((i + 0.5) / n - 0.5) * w, 0.5, 0, w / n - 0.008, 0.042, d, i % 3 ? '#9a6a48' : '#8f6040')
+}
+
 function furniture(k: Kit) {
-  for (const [[x, z], yaw] of picnicTables) k.at(x, 0, z, yaw, () => picnic(k))
+  // The orchard has pub tables with fixed benches. The garden does not.
+  for (const [p, yaw] of picnicTables)
+    k.at(...flat(p), yaw, () => (nearest(...p, pergolaCentre, pergolaCentre) < 36 ? plankTable(k) : picnic(k)))
+  k.at(...flat(terraceSeat.centre), terraceSeat.yaw, () => platform(k))
+  k.at(...flat(entryPost), collegeYaw, () => {
+    k.box(0, 0.53, 0, 0.18, 1.14, 0.14, 'metal:#a7abae')
+    k.box(0, 0.99, -0.075, 0.1, 0.12, 0.015, 'metal:#4a4d50')
+  })
   for (const [[x, z], yaw] of benches) k.at(x, 0, z, yaw, () => bench(k))
   k.at(treeSeat[0], 0, treeSeat[1], 0, () => {
     const oak = '#a98a62'
@@ -738,10 +1301,14 @@ function furniture(k: Kit) {
       })
   })
   k.at(tennisTable.centre[0], 0, tennisTable.centre[1], tennisTable.yaw, () => {
-    const cast = 'stone:#a9ada6'
-    k.box(0, 0.05, 0, 1.9, 0.14, 0.8, cast)
-    k.box(0, 0.4, 0, 0.5, 0.62, 0.42, cast)
-    k.box(0, 0.73, 0, 2.74, 0.06, 1.53, 'stone:#7f9089')
+    // A pale slab on two T-shaped end frames.
+    const cast = 'stone:#a9b5a8'
+    for (const u of [-0.75, 0.75]) {
+      k.box(u, 0.05, 0, 0.16, 0.12, 1.3, cast)
+      k.box(u, 0.4, 0, 0.12, 0.62, 0.36, cast)
+      k.box(u, 0.67, 0, 0.14, 0.07, 1.1, cast)
+    }
+    k.box(0, 0.73, 0, 2.74, 0.06, 1.53, 'stone:#d5dad2')
     for (const v of [-0.755, 0, 0.755]) k.box(0, 0.7615, v, 2.74, 0.004, 0.02, '#eeeee6')
     k.box(0, 0.84, 0, 0.03, 0.155, 1.6, 'metal:#d6d8d5')
   })
@@ -780,15 +1347,17 @@ function furniture(k: Kit) {
   }
 }
 
-// Wisteria over a square timber pergola, with tables beneath it.
+// Wisteria over a square timber pergola, with tables beneath it. The leaves
+// hang about 0.9 m over the beams and lower beside the north and west posts.
+// The bays with an arriving path stay clear above 2.1 m.
 function millennium(k: Kit) {
   const [a, b, , d] = pergola
   const w = length(a, d),
     h = length(a, b)
   const yaw = Math.atan2(a[1] - d[1], d[0] - a[0])
-  const centre: Vec2 = [(b[0] + d[0]) / 2, (b[1] + d[1]) / 2]
-  const oak = '#6f5a43'
-  k.at(centre[0], 0, centre[1], yaw, () => {
+  const oak = '#6f5a43',
+    stem = '#5a4a3b'
+  k.at(...flat(pergolaCentre), yaw, () => {
     for (let i = 0; i <= pergolaBays; i++)
       for (let j = 0; j <= pergolaBays; j++) {
         const edge = i % pergolaBays === 0 || j % pergolaBays === 0
@@ -798,62 +1367,94 @@ function millennium(k: Kit) {
         const x = (i / pergolaBays - 0.5) * w,
           z = (j / pergolaBays - 0.5) * h
         k.box(x, 1.2, z, 0.14, 2.5, 0.14, oak)
+        // Twisted stems climb the posts at the quarter points and splay below the beams.
+        if (!edge || (i % 2 === 0 && j % 2 === 0)) continue
+        rigid(k, k.ground(x, z), () => {
+          for (let n = 0; n < 4; n++) {
+            const t = n * 1.57 + i + j,
+              c = Math.cos(t + 1.9),
+              s = Math.sin(t + 1.9)
+            k.rod(
+              x + Math.cos(t) * 0.12,
+              -0.05,
+              z + Math.sin(t) * 0.12,
+              x + c * 0.11,
+              1.35,
+              z + s * 0.11,
+              0.036,
+              stem,
+              4
+            )
+            k.rod(x + c * 0.11, 1.33, z + s * 0.11, x + c * 0.75, 2.46, z + s * 0.75, 0.024, stem, 4)
+          }
+        })
       }
     for (const s of [-1, 0, 1]) k.box(0, 2.42, (s * h) / 2, w + 0.5, 0.19, 0.08, oak)
     for (let i = 0; i <= 8; i++) k.box((i / 8 - 0.5) * w, 2.56, 0, 0.07, 0.14, h + 0.7, oak)
-    // A dense mat over the beams, with loose growth around its rim.
     const r = rng(83)
-    const leaf = ['#8fae55', '#9db85c', '#a9b95f', '#c2b75c', '#86a552']
-    const tint = () => 'grass:' + leaf[Math.floor(r(5))]
-    k.box(0, 2.76, 0, w + 0.3, 0.26, h + 0.3, 'grass:#8fae55')
-    for (let i = 0; i < 40; i++) {
-      const t = (i / 10) % 1,
-        side = Math.floor(i / 10)
-      const along = (t - 0.45 + r(0.05)) * (w + 0.4),
-        out = w / 2 + 0.05 + r(0.2)
-      const [x, z] = side < 2 ? [along, side ? out : -out] : [side === 2 ? out : -out, along]
-      k.ball(x, 2.66 + r(0.2), z, 0.52 + r(0.2), 0.2 + r(0.1), 0.52 + r(0.2), tint())
-    }
-    for (let i = 0; i < 26; i++)
-      k.ball(
-        (r(1) - 0.5) * w,
-        2.86 + r(0.08),
-        (r(1) - 0.5) * h,
-        0.8 + r(0.4),
-        0.13 + r(0.1),
-        0.75 + r(0.4),
-        tint()
-      )
+    const green = ['#6d8f3c', '#84a845', '#9db852', '#5f8138', '#b0c35e'],
+      gold = ['#c4b04a', '#b3b851']
+    absolute(k, () => {
+      for (let i = 0; i < 4400; i++) {
+        const rim = i % 5 < 3
+        let x = (r(1) - 0.5) * (w + 1),
+          z = (r(1) - 0.5) * (h + 1),
+          y = 2.82 + r(0.24),
+          turn = r(Math.PI * 2),
+          fall = 0
+        if (rim) {
+          // Two sides along x, then two along z, facing outwards.
+          const side = i % 4,
+            s = side % 2 ? -1 : 1,
+            lengthwise = side < 2
+          const t = lengthwise ? z / h : x / w
+          const post = Math.max(0, Math.cos(t * pergolaBays * Math.PI * 2)) ** 3
+          fall = r(1) ** 0.8
+          const out = 0.08 + 0.48 * Math.sin(fall * 2.6)
+          if (lengthwise) x = s * (w / 2 + out)
+          else z = s * (h / 2 + out)
+          turn = (lengthwise ? 0 : Math.PI / 2) + (s < 0 ? Math.PI : 0) + r(2.8) - 1.4
+          y = 3.12 - fall * (0.82 + (s > 0 ? 0.5 * post : 0))
+        }
+        y += 0.13 * Math.sin(x * 1.9 + 1) * Math.cos(z * 1.7) + 0.06 * Math.sin(x * 5 + z * 4)
+        const patch = Math.sin(x * 0.8 + z) > 0.72 && i % 3 === 0
+        leaf(
+          k,
+          [x, k.ground(x, z) + y, z],
+          turn,
+          rim ? r(1) + fall * 0.8 - 0.2 : r(0.6) - 0.1,
+          rim ? 0.21 + r(0.15) : 0.44 + r(0.16),
+          patch ? gold[i % 2] : green[(i * 7) % 5],
+          rim ? 0.19 : 0.25
+        )
+      }
+    })
   })
   for (const [p, q] of lattice) {
     const bay = length(p, q),
       turn = Math.atan2(p[1] - q[1], q[0] - p[0])
-    k.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, turn, () => {
+    k.at(...flat(along(p, q, 0.5)), turn, () => {
       for (const y of [0.09, 1.04]) k.box(0, y, 0, bay, 0.06, 0.05, '#8a6845')
-      // Diagonal laths clipped to the panel in two directions.
+      // Flat diagonal laths clipped to the panel in two directions.
       const span = 0.9,
-        pitch = 0.29
-      for (let u = -bay / 2 - span + pitch; u < bay / 2; u += pitch) {
-        const lo = Math.max(u, -bay / 2),
-          hi = Math.min(u + span, bay / 2)
-        if (hi - lo < 0.08) continue
-        for (const side of [-1, 1]) {
-          const x = (lo + hi) / 2,
-            y = 0.115 + x - u
-          k.box(
-            side * x,
-            y,
-            side * 0.009,
-            (hi - lo) * Math.SQRT2,
-            0.034,
-            0.012,
-            '#9a7650',
-            0,
-            0,
-            (side * Math.PI) / 4
-          )
+        pitch = 0.15
+      absolute(k, () => {
+        for (let u = -bay / 2 - span + pitch; u < bay / 2; u += pitch) {
+          const lo = Math.max(u, -bay / 2),
+            hi = Math.min(u + span, bay / 2)
+          if (hi - lo < 0.04) continue
+          for (const side of [-1, 1]) {
+            const at = (x: number, y: number): Point => [
+              side * x,
+              k.ground(side * x, 0) + 0.115 + x - u + y,
+              side * 0.008,
+            ]
+            const tint = side < 0 ? '#9a7650' : '#8c6a47'
+            k.tri(at(lo, -0.024), at(hi, -0.024), at(hi, 0.024), tint)
+            k.tri(at(lo, -0.024), at(hi, 0.024), at(lo, 0.024), tint)
+          }
         }
-      }
+      })
     })
   }
 }

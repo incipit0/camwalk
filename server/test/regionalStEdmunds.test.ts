@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { terrainHeight } from '@camwalk/shared'
 import type { Vec2 } from '../../client/src/geo'
 import { region } from '../../client/src/geo/region'
 import {
@@ -9,7 +10,16 @@ import {
   resolveWaypoint,
   walkingOptions,
 } from '../../client/src/geo/walkingRoute'
+import { foundationLevel } from '../../client/src/three/foundations'
 import { Kit } from '../../client/src/three/kit'
+import {
+  axis,
+  floor,
+  porchFace,
+  rampBack,
+  rampFront,
+  treads,
+} from '../../client/src/three/regional/stEdmundsChapelTerrace'
 import { collegeGrounds, collegeWays } from '../../client/src/three/regional/stEdmundsGrounds'
 import {
   collegeCars,
@@ -17,8 +27,10 @@ import {
   collegeTrees,
   fingerposts,
   lamps,
+  orchardWalk,
   pergolaPosts,
   welcomeSign,
+  yew,
 } from '../../client/src/three/regional/stEdmundsPlan'
 import { nearest, regionalFurniture, streetClear } from '../../client/src/three/streetPlan'
 
@@ -35,8 +47,16 @@ test('Every St Edmund’s obstacle is registered once and stops a walker', () =>
 })
 
 test('The college paths stay open past the furniture, planting and chapel steps', () => {
-  // Main drive, chapel path, library bridge, orchard edge and the garden paths.
-  const open = ['w136023189', 'w147318912', 'w147318878']
+  // South drive, library bridge, then the paths of the garden and both lawns.
+  const open = [
+    'w136023189',
+    'w147318878',
+    'w147318912',
+    'w147318830',
+    'w147318922',
+    'w147318951',
+    'w147318957',
+  ]
   for (const id of open) assert.ok(collegeWays.has(id), id)
   for (const id of open) {
     const { points } = way(id)
@@ -72,7 +92,52 @@ test('Visitors can stand at the foot of the chapel steps and at both college sig
   }
 })
 
-test('Trees, posts and parked cars stand clear of each other and of the buildings', () => {
+test('The chapel step and ramp guards follow the terrace that is drawn', () => {
+  // The terrace is modelled along the college grid from this corner.
+  const world = ([x, z]: Vec2): Vec2 => [-605.3 + 0.946 * x - 0.324 * z, -1010 + 0.324 * x + 0.946 * z]
+  const guards = collegeGuards.filter((g) => g.id.startsWith('st-edmunds-chapel-'))
+  const base = foundationLevel(region.buildings.find((b) => b.id === 'w147318813')!)
+  const steps = guards.filter((g) => g.id.includes('-step-'))
+  for (const g of steps) assert.ok(Math.abs(terrainHeight(...g.centre) + g.height - base - floor) < 0.01, g.id)
+  const [a, b] = treads.at(-1)!
+  // The outermost strip has almost no depth, so compare the other corners.
+  const corners = steps.flatMap((g) => g.points)
+  for (const t of [0, 1, 2, 3, 5, 6, 7, 8].map((i) => (i * Math.PI) / 8)) {
+    const p = world([axis + a * Math.cos(t), porchFace + b * Math.sin(t)])
+    assert.ok(Math.min(...corners.map((c) => Math.hypot(c[0] - p[0], c[1] - p[1]))) < 0.05, p.join())
+  }
+  // Both ramp walls need a guard along their whole length.
+  for (const line of [rampFront, rampBack])
+    line.slice(1).forEach((b, i) => {
+      const a = line[i]
+      for (let t = 0.05; t < 1; t += 0.05) {
+        const p = world([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+        assert.ok(
+          guards.some((g) => overlap(square(p, 0.02), g.points)),
+          p.join()
+        )
+      }
+    })
+})
+
+const square = ([x, z]: Vec2, r: number): Vec2[] => [
+  [x - r, z - r],
+  [x + r, z - r],
+  [x + r, z + r],
+  [x - r, z + r],
+]
+/** Whether two convex outlines cross. Each edge normal is a possible gap. */
+function overlap(a: Vec2[], b: Vec2[]) {
+  return [a, b].every((ring) =>
+    ring.every(([x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length]
+      const [p, q] = [a, b].map((r) => r.map((c) => c[0] * (v - z) - c[1] * (u - x)))
+      return Math.max(...p) > Math.min(...q) && Math.max(...q) > Math.min(...p)
+    })
+  )
+}
+
+test('Trees, posts, furniture and parked cars stand clear of each other and of the buildings', () => {
   assert.equal(new Set(collegeTrees.map((t) => t.id)).size, collegeTrees.length)
   const near = region.buildings.filter((b) => Math.hypot(b.points[0][0] + 600, b.points[0][1] + 1000) < 160)
   assert.ok(near.length >= 10)
@@ -91,24 +156,33 @@ test('Trees, posts and parked cars stand clear of each other and of the building
     ...collegeCars.map((c) => c.centre),
   ])
     for (const b of near) assert.equal(inside(p, b.points), false, [b.id, ...p].join())
-  for (const car of collegeCars)
-    for (const p of lamps) assert.ok(nearest(...p, car.centre, car.centre) > 1, p.join())
+  // Every free-standing object keeps its footprint to itself. Only shrubs
+  // may grow from the walled bed beside the chapel steps.
+  const loose =
+    /-(lamp|light|bollard|bin|mast|finger|welcome|table|bench|tennis|goal|car|trunk|tree-seat|yew|cherry|terrace-seat|entry-post)\b/
+  for (const g of collegeGuards.filter((g) => loose.test(g.id)))
+    for (const other of collegeGuards) {
+      if (other === g || (other.id.includes('-chapel-terrace-') && g.id.includes('-trunk-'))) continue
+      assert.equal(overlap(g.points, other.points), false, g.id + ' ' + other.id)
+    }
+  for (const p of [yew, ...collegeTrees.map((t) => t.point)])
+    assert.ok(nearest(...p, ...orchardWalk) > 1.2 ** 2, 'Orchard path ' + p.join())
 })
 
 test('The college name leads to the lodge and every building keeps one walkable arrival', () => {
   for (const name of ["St Edmund's College", 'St Edmund’s College Porters’ Lodge', 'Okinaga Tower', 'Eddies'])
-    assert.equal(resolveWaypoint(name)?.name, 'Norfolk Building', name)
+    assert.equal(resolveWaypoint(name)?.name, 'Norfolk Building, St Edmund’s College', name)
   assert.equal(resolveWaypoint("St Edmund's Chapel")?.name, 'St Edmund’s College Chapel')
   const near = mapDirectory.filter(({ pos: [x, z] }) => x > -660 && x < -530 && z > -1060 && z < -940)
   const names = near.map((p) => p.name)
   for (const name of [
-    'Norfolk Building',
+    'Norfolk Building, St Edmund’s College',
     'St Edmund’s College Chapel',
     'Richard Laws Building',
     'Brian Heap Building',
     'Luzio Building',
-    'The Maisonettes',
-    'The Flats',
+    'The Maisonettes, St Edmund’s College',
+    'The Flats, St Edmund’s College',
   ]) {
     const place = near.filter((p) => p.name === name)
     assert.equal(place.length, 1, name)

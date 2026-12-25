@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../geo'
-import type { Kit } from '../kit'
+import { terrain, type Kit } from '../kit'
 import {
   downpipe,
   lead,
@@ -39,15 +39,24 @@ function lawnFront(k: Kit, { w, low }: Wall, main: number) {
   // Brick casings carry the two lead hoppers between the paired windows.
   for (const [u, foot] of [
     [5.52, 2.96],
-    [11, 2.12],
+    [11, 2.35],
   ]) {
     const x = u - w / 2
     pier(k, x, foot, 4.62, 0.27, 0.12)
     k.box(x, 4.7, 0.1, 0.24, 0.18, 0.2, lead)
     k.box(x, 4.83, 0.11, 0.38, 0.1, 0.25, lead)
   }
-  k.box(11.05 - w / 2, 2.1, 0.04, 3.9, 0.05, 0.05, downpipe)
-  k.cyl(11 - w / 2, 1, 0.06, 0.04, 0.04, 2.24, downpipe, 6)
+  // The right casing steps back to the wall in its last three courses.
+  for (const d of [0.04, 0.08, 0.12]) k.box(11 - w / 2, 2.085 + d * 1.875, d / 2, 0.27, 0.075, d, mottledBrick)
+  // Thin black conduit over both store doors, with a riser beside each.
+  k.box(11.4 - w / 2, 2.06, 0.025, 8.2, 0.04, 0.04, downpipe)
+  for (const u of [7.7, 13.2]) k.cyl(u - w / 2, 2.36, 0.025, 0.018, 0.018, 0.6, downpipe, 6)
+  for (const [u, y] of [
+    [7.7, 2.66],
+    [10.1, 2.06],
+    [13.2, 2.66],
+  ])
+    k.cyl(u - w / 2, y, 0.03, 0.045, 0.045, 0.06, downpipe, 8, Math.PI / 2)
   // Plain blue-grey tiles on edge, about 60 cm apart.
   const n = 28
   for (let i = 0; i < n; i++)
@@ -90,7 +99,8 @@ function rear(k: Kit, { w, low }: Wall) {
   k.cyl(-w / 2 + 0.2, (low + 4.2) / 2, 0.06, 0.038, 0.038, 4.2 - low, downpipe, 6)
 }
 
-// One-storey tiled lean-to of 2000: an open porch, then a white window over a red dado.
+// One-storey tiled lean-to, possibly the laundry extension permitted in 2000:
+// an open porch, then a white window over a red dado.
 const eave = 2.36,
   porch = 1.75
 function leanTo(k: Kit, { i, w, low }: Wall, back: number) {
@@ -121,9 +131,21 @@ function leanTo(k: Kit, { i, w, low }: Wall, back: number) {
   k.at(x, 0, -back / 2, -Math.PI / 2, () => {
     const door: Opening = { x: -0.12, y: 1.02, w: 0.92, h: 2.04 }
     pierced(k, back, low, () => eave, [door])
-    leaf(k, door, timber, white, { foot: 0.12 })
+    leaf(k, door, timber, white, { foot: 0.22 })
   })
-  k.box(-w / 2 + porch / 2, -0.03 + low / 2, -back / 2, porch, 0.1 - low, back, 'flags:#a9a59c')
+  // The path's paving carries on into the porch. The only step is at the door.
+  terrain(k, () =>
+    k.convexGround(
+      [
+        [-w / 2, -back],
+        [-w / 2, 0.2],
+        [x, 0.2],
+        [x, -back],
+      ],
+      -0.012,
+      'asphalt:#c1bcb1'
+    )
+  )
   k.box(-w / 2 + 0.07, (eave + low) / 2, -0.05, 0.12, eave - low, 0.12, white)
   k.box(0, eave - 0.06, 0.02, w + 0.1, 0.17, 0.09, white)
   for (let j = 0; j <= 11; j++)
@@ -134,8 +156,8 @@ function leanTo(k: Kit, { i, w, low }: Wall, back: number) {
 
 const model: BuildingDetail = {
   id: 'w147318782',
-  name: 'The Flats',
-  aliases: ['Studio Flats', 'St Edmund’s College Flats', 'College laundry'],
+  name: 'The Flats, St Edmund’s College',
+  aliases: ['The Flats', 'Studio Flats', 'St Edmund’s College Flats', 'College laundry'],
   view: [-597.6, -1030.6, -595.2, -1043.2, 3],
   wall: mottledBrick,
   roof: slates,

@@ -123,8 +123,8 @@ function gable(k: Kit, { w, low }: Wall, n: number) {
 
 const model: BuildingDetail = {
   id: 'w147318776',
-  name: 'The Maisonettes',
-  aliases: ['Maisonettes', 'St Edmund’s College Maisonettes'],
+  name: 'The Maisonettes, St Edmund’s College',
+  aliases: ['The Maisonettes', 'Maisonettes', 'St Edmund’s College Maisonettes'],
   view: [-600.5, -1021.5, -589.5, -1024.6, 3],
   wall: mottledBrick,
   roof: tiles,

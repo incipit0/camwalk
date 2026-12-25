@@ -11,14 +11,20 @@ import type { BuildingDetail } from './types'
 // https://www.st-edmunds.cam.ac.uk/about-st-edmunds-college/a-history-of-st-edmunds/
 const model: BuildingDetail = {
   id: 'w60375445',
-  name: 'Norfolk Building',
+  name: 'Norfolk Building, St Edmund’s College',
   aliases: [
     'St Edmund’s College',
     'St Edmund’s College Porters’ Lodge',
     'St Edmund’s College Dining Hall',
     'St Edmund’s College Bar',
+    'St Edmund’s Porters’ Lodge',
+    'St Edmund’s Lodge',
+    'St Edmund’s College Lodge',
+    'St Edmund’s Reception',
+    'St Edmund’s Dining Hall',
+    'St Edmund’s Bar',
     'Eddies',
-    'The Norfolk Building',
+    'Norfolk Building',
     'Okinaga Tower',
   ],
   view: [-545.2, -959.5, -543.5, -978, 7],

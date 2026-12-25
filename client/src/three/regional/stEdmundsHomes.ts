@@ -2,7 +2,7 @@ import type { Vec2 } from '../../geo'
 import type { Kit } from '../kit'
 import type { P3 } from './stEdmundsShell'
 
-// Pierced brickwork and joinery for the two low 1970s ranges north of the
+// Pierced brickwork and joinery for the two low brick ranges north of the
 // chapel. Wall space in metres, +Z outdoors, +X to the viewer's right.
 export type Opening = { x: number; y: number; w: number; h: number }
 

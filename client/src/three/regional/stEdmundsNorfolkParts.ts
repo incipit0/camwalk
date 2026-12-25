@@ -5,14 +5,15 @@ import type { P3 } from './stEdmundsShell'
 // Pieces shared by the range, tower and wing of the Norfolk Building.
 // Wall space has +X to the viewer's right, +Z outdoors and Y from the floor.
 export const tone = {
-  plum: 'brick:#aea6a5',
+  plum: 'brick:#877c80',
+  russet: 'brick:#b0a19c',
   orange: 'brick:#d5c3b0',
   brown: 'stock:#e4d8cd',
   mottled: 'stock:#d2baa8',
   buff: 'stock:#f7e6c8',
   tile: 'slate:#ffb898',
   verge: 'brick:#fff0e2',
-  moulding: 'brick:#8f8288',
+  moulding: 'brick:#73676b',
   stone: 'portland:#efe1c2',
   granite: 'portland:#c3c7ca',
   slate: 'slate:#c6cde0',
@@ -25,6 +26,8 @@ export const tone = {
   hostelBrown: 'stock:#cdb5a2',
   glass: 'glass:#38434f',
   curtain: 'glass:#7f8584',
+  /** Lamplit room. It passes for a dark interior by day. */
+  room: 'light:#4a3620',
 }
 
 export type Hole = { x: number; s: number; w: number; h: number; arched?: boolean; bare?: boolean }
@@ -115,26 +118,30 @@ export function deck(k: Kit, ring: Vec2[], y: number, finish: string, down = fal
   }
 }
 
-/** White sash, two panes wide and four high. */
-export function sash(k: Kit, x: number, s: number, w: number, h: number, bars = false) {
-  const y = s + h / 2,
-    e = 0.05
-  k.box(x, y, -0.11, w, h, 0.06, tone.white)
-  k.box(x, y + h / 4, -0.075, w - 2 * e, h / 2 - e, 0.03, tone.glass)
-  k.box(x, y - h / 4, -0.087, w - 2 * e, h / 2 - e, 0.024, 'glass:#303944')
-  k.box(x, y, -0.062, w - e, 0.05, 0.05, tone.white)
-  k.box(x, y, -0.066, 0.026, h - 2 * e, 0.03, tone.white)
-  for (const side of [-1, 1]) k.box(x, y + (side * h) / 4, -0.068, w - 2 * e, 0.024, 0.026, tone.white)
-  if (bars) for (const i of [-1, 0, 1]) k.box(x + (i * w) / 4, y, -0.035, 0.028, h - 0.06, 0.024, tone.white)
-}
+/** About one window in five has its light on. */
+export const glows = (x: number, s: number) => Math.abs(Math.round(x * 7 + s * 4)) % 5 === 0
 
-/** Distant and rear sashes: frame, glass, meeting rail and one bar. */
-export function simpleSash(k: Kit, x: number, s: number, w: number, h: number) {
-  const y = s + h / 2
-  k.box(x, y, -0.11, w, h, 0.06, tone.white)
-  k.box(x, y, -0.08, w - 0.1, h - 0.1, 0.03, tone.glass)
-  k.box(x, y, -0.062, w - 0.05, 0.05, 0.04, tone.white)
-  k.box(x, y, -0.064, 0.028, h - 0.1, 0.03, tone.white)
+/** White sash, two panes wide and four high, in a deep box frame. */
+export function sash(k: Kit, x: number, s: number, w: number, h: number, bars = false, lit = false) {
+  const side = 0.085,
+    foot = s + 0.115,
+    head = s + h - 0.05,
+    y = s + h / 2
+  k.box(x, y, -0.105, w, h, 0.05, lit ? tone.room : tone.glass)
+  for (const u of [-1, 1]) {
+    const edge = x + (u * (w - side)) / 2
+    rect(k, edge - side / 2, edge + side / 2, s, s + h, tone.white, -0.058)
+    // Curtains drawn back to each side leave a narrower strip of light.
+    const fold = edge - u * 0.0875
+    if (lit) rect(k, fold - 0.045, fold + 0.045, foot, head, '#c9bfa9', -0.072)
+  }
+  rect(k, x - w / 2, x + w / 2, s, foot, tone.white, -0.056)
+  rect(k, x - w / 2, x + w / 2, head, s + h, tone.white, -0.056)
+  k.box(x, y, -0.062, w - 0.05, 0.05, 0.05, tone.white)
+  k.box(x, (foot + head) / 2, -0.066, 0.026, head - foot, 0.03, tone.white)
+  if (h > 1.2)
+    for (const v of [foot, head]) k.box(x, (v + y) / 2, -0.068, w - 2 * side, 0.024, 0.026, tone.white)
+  if (bars) for (const i of [-1, 0, 1]) k.box(x + (i * w) / 4, y, -0.035, 0.028, h - 0.06, 0.024, tone.white)
 }
 
 /** Buff lintel with its two short shoulders, thin sill and mullion. */
@@ -147,13 +154,23 @@ export function dressing(k: Kit, x: number, s: number, w: number, h: number, mul
 }
 
 /** Leaded casements in a cream stone frame, flush with the brickwork. */
-export function stoneCasement(k: Kit, x: number, s: number, w: number, h: number, lights: number, transom = 0) {
+export function stoneCasement(
+  k: Kit,
+  x: number,
+  s: number,
+  w: number,
+  h: number,
+  lights: number,
+  transom = 0,
+  lit = glows(x, s)
+) {
   const pitch = w / lights,
     y = s + h / 2
   k.box(x, y, -0.12, w, h, 0.05, '#25231f')
   for (let i = 0; i < lights; i++) {
     const u = x + (i + 0.5) * pitch - w / 2
-    k.box(u, y, -0.09, pitch - 0.17, h - 0.1, 0.026, (i + lights) % 3 ? tone.glass : 'glass:#59636a')
+    const pane = lit ? tone.room : (i + lights) % 3 ? tone.glass : 'glass:#59636a'
+    k.box(u, y, -0.09, pitch - 0.17, h - 0.1, 0.026, pane)
     if (i) k.box(u - pitch / 2, y, -0.05, 0.085, h, 0.13, tone.stone)
   }
   for (const t of transom ? [0.2, 0.42, 0.83] : [0.36, 0.7])
@@ -164,27 +181,71 @@ export function stoneCasement(k: Kit, x: number, s: number, w: number, h: number
   k.box(x, s - 0.06, 0.022, w + 0.36, 0.12, 0.1, tone.stone)
 }
 
-/** Dark timber window strip. Alternate lights hold a smaller opening casement. */
-export function ribbon(k: Kit, x: number, s: number, w: number, h: number, lights: number, lead = false) {
+/** Dark timber window strip. Alternate lights, counted from `first`, hold an
+ * opening casement below a fanlight. `rail` is their joint as a share of the
+ * height. Strips of one size at one level light up together, as one room. */
+export function ribbon(
+  k: Kit,
+  x: number,
+  s: number,
+  w: number,
+  h: number,
+  lights: number,
+  lead = false,
+  rail = 0.57,
+  first = 1,
+  lit = glows(w, s)
+) {
   const pitch = w / lights,
+    left = x - w / 2,
     y = s + h / 2
   for (const v of [s + 0.045, s + h - 0.045]) k.box(x, v, 0.03, w, 0.09, 0.1, tone.timber)
+  // One sheet of glass for each run of like panes. The mullions cover the joints.
+  const glaze = (from: number, to: number, finish: string) =>
+    k.box(left + ((from + to) / 2) * pitch, y, 0.005, (to - from) * pitch, h - 0.1, 0.03, finish)
+  const ends = lights > 3 ? 1 : 0
+  if (ends) for (const i of [0, lights - 1]) glaze(i, i + 1, tone.curtain)
+  glaze(ends, lights - ends, lit ? tone.room : tone.glass)
   for (let i = 0; i < lights; i++) {
-    const u = x + (i + 0.5) * pitch - w / 2
-    const ends = lights > 3 && (i === 0 || i === lights - 1)
-    k.box(u, y, 0.005, pitch, h - 0.1, 0.03, ends ? tone.curtain : tone.glass)
+    const u = left + (i + 0.5) * pitch
     if (i) k.box(u - pitch / 2, y, 0.03, 0.055, h - 0.1, 0.09, tone.timber)
-    if (i % 2) {
-      k.box(u, s + h * 0.57, 0.035, pitch - 0.04, 0.055, 0.05, tone.iron)
+    if (i % 2 === first) {
+      const top = h * rail
+      k.box(u, s + top, 0.035, pitch - 0.04, 0.055, 0.05, tone.iron)
       if (lead)
         for (const side of [-1, 1])
-          k.box(u + side * (pitch / 2 - 0.045), s + h * 0.33, 0.035, 0.035, h * 0.5, 0.05, tone.iron)
+          k.box(u + side * (pitch / 2 - 0.045), s + top / 2 + 0.04, 0.035, 0.035, top - 0.08, 0.05, tone.iron)
     }
-    if (lead) k.box(u, y, 0.023, 0.012, h - 0.12, 0.01, '#8c918f')
+    if (lead)
+      for (const v of [u - pitch / 6, u + pitch / 6])
+        stroke(
+          k,
+          [
+            [v, s + 0.09],
+            [v, s + h - 0.09],
+          ],
+          0.012,
+          0.028,
+          came
+        )
   }
   for (const side of [-1, 1]) k.box(x + side * (w / 2 - 0.035), y, 0.03, 0.07, h - 0.1, 0.09, tone.timber)
-  if (lead) for (let i = 1; i < 5; i++) k.box(x, s + (i / 5) * h, 0.023, w - 0.1, 0.012, 0.01, '#8c918f')
+  if (!lead) return
+  for (let i = 1; i < 7; i++) {
+    const v = s + 0.09 + (i / 7) * (h - 0.18)
+    stroke(
+      k,
+      [
+        [left + 0.05, v],
+        [left + w - 0.05, v],
+      ],
+      0.012,
+      0.028,
+      came
+    )
+  }
 }
+const came = '#8c918f'
 
 /** Incised or painted line on a wall face, two triangles a segment. */
 export function stroke(k: Kit, line: Vec2[], w: number, z: number, finish: string) {

@@ -5,11 +5,12 @@ import {
   dressing,
   downpipe,
   fill,
+  glows,
   openWall,
   rect,
   ridge,
   sash,
-  simpleSash,
+  stroke,
   tone,
   type Hole,
 } from './stEdmundsNorfolkParts'
@@ -25,7 +26,9 @@ const middle = (front + rear) / 2,
   crown = 11.7,
   pitch = (crown - gutter) / (front - middle),
   spring = 8.85,
-  footing = -0.65
+  footing = -0.65,
+  /** The main slope starts this far back, clear of the second-floor sashes. */
+  eave = 0.2
 const single = 0.7,
   double = 1.63
 const floors = [
@@ -71,7 +74,7 @@ const large = (from: number, to: number, west: number, u: number, other: number,
   barred: true,
 })
 const gables: Gable[] = [
-  small(1, 2.8, 4.4, 10.3),
+  small(1, 2.8, 4.4, 10.3, true),
   large(4.4, 12.1, 5.6, 8.3, 10.75, 'A'),
   small(12.7, 14.25, 15.9, 10.4),
   small(16.7, 18.25, 19.9, 10.4),
@@ -80,7 +83,7 @@ const gables: Gable[] = [
   small(32.3, 33.8, 35.3, 10.4),
   {
     from: 35.6,
-    to: 46.9,
+    to: 46.85,
     line: [
       [39.75, crown],
       [41.12, 10.65],
@@ -92,7 +95,7 @@ const gables: Gable[] = [
       [37.15, { arch: 39.85 }, { arch: 42.65 }, 45.3],
     ],
   },
-  small(46.9, 48.4, 50.1, 10.5),
+  small(47.1, 48.45, 49.85, 10.5),
 ]
 
 const centre = (l: Light) => (typeof l === 'number' ? l : 'arch' in l ? l.arch : l[0])
@@ -122,12 +125,12 @@ const height = (line: Vec2[], x: number) => {
   return p + ((q - p) * (x - a)) / (b - a)
 }
 
-function light(k: Kit, l: Light, floor: number, near: boolean, bars: boolean) {
+function light(k: Kit, l: Light, floor: number, bars: boolean) {
   const { s, h } = floors[floor],
     x = centre(l),
     w = width(l)
-  if (isArch(l)) return archedSash(k, x, s, near)
-  const paint = (u: number) => (near ? sash(k, u, s, single, h, bars) : simpleSash(k, u, s, single, h))
+  if (isArch(l)) return archedSash(k, x, s)
+  const paint = (u: number) => sash(k, u, s, single, h, bars, glows(x, s))
   if (typeof l === 'number') paint(x)
   else for (const side of [-1, 1]) paint(x + side * (w - single) * 0.5)
   dressing(k, x, s, w, h, typeof l !== 'number')
@@ -150,7 +153,7 @@ function ring(k: Kit, x: number, y: number, inner: Vec2[], outer: Vec2[], deep: 
   }
 }
 
-function archedSash(k: Kit, x: number, s: number, near: boolean) {
+function archedSash(k: Kit, x: number, s: number) {
   const r = archWidth / 2,
     y = archSpring,
     h = y - s
@@ -168,12 +171,9 @@ function archedSash(k: Kit, x: number, s: number, near: boolean) {
     const top = h + (i ? r * 0.84 : r) - 0.06
     k.box(x + (i * r) / 2, s + top / 2, -0.052, 0.032, top, 0.035, tone.white)
   }
-  const rows = near ? 5 : 3
-  for (let i = 1; i <= rows; i++) {
-    const main = i === (near ? 3 : 2)
-    k.box(x, s + (i / rows) * h, -0.054, 2 * r - 0.1, main ? 0.07 : 0.028, 0.034, tone.white)
-  }
-  if (near) k.box(x, y + r * 0.45, -0.054, r * 1.7, 0.028, 0.034, tone.white)
+  for (let i = 1; i <= 5; i++)
+    k.box(x, s + (i / 5) * h, -0.054, 2 * r - 0.1, i === 3 ? 0.07 : 0.028, 0.034, tone.white)
+  k.box(x, y + r * 0.45, -0.054, r * 1.7, 0.028, 0.034, tone.white)
   k.box(x, s - 0.045, 0.02, 2 * r + 0.24, 0.09, 0.19, tone.stone)
 }
 
@@ -190,10 +190,27 @@ function verge(k: Kit, line: Vec2[], near: boolean, finial: boolean, z = 0) {
       k.box(a + (b - a) * t + s * drop, p + (q - p) * t - c * drop, z + out, w, h, deep, finish, 0, 0, turn)
     rake(0.5, -0.02, 0.09, d + 0.05, 0.07, 0.24, tone.slate)
     rake(0.5, 0.1, 0.07, d, 0.17, 0.18, tone.verge)
-    rake(0.5, 0.23, 0.045, d - 0.1, 0.09, 0.11, tone.moulding)
-    if (!near) continue
-    const n = Math.floor((d - 0.3) / 0.29)
-    for (let j = 0; j < n; j++) rake((j + 0.5) / n, 0.325, 0.035, 0.12, 0.11, 0.09, tone.verge)
+    rake(0.5, 0.33, 0.025, d - 0.15, 0.05, 0.07, tone.moulding)
+    const n = Math.floor((d - 0.3) / 0.22)
+    for (let j = 0; j < n; j++) {
+      const t = (j + 0.5) / n
+      if (near) rake(t, 0.24, 0.045, 0.11, 0.11, 0.11, tone.verge)
+      else {
+        // One face is enough high above the court.
+        const u = a + (b - a) * t + s * 0.24,
+          v = p + (q - p) * t - c * 0.24
+        stroke(
+          k,
+          [
+            [u - c * 0.055, v - s * 0.055],
+            [u + c * 0.055, v + s * 0.055],
+          ],
+          0.11,
+          z + 0.09,
+          tone.verge
+        )
+      }
+    }
   }
   for (const [u, side] of [
     [line[0][0], 1],
@@ -278,9 +295,7 @@ function doorway(k: Kit, x: number, letter: string, brick: string) {
       [low[i - 1], low[i], high[i], high[i - 1]].map(([u, v]): P3 => [x + u, 1.42 + v, 0.03]),
       tone.moulding
     )
-  const a = letter === 'A',
-    wood = a ? '#33221f' : '#74402f'
-  k.box(x, sill + 1.12, -0.29, 1.3, 2.26, 0.06, wood)
+  k.box(x, sill + 1.12, -0.29, 1.3, 2.26, 0.06, '#33221f')
   for (let i = -4; i <= 4; i++)
     k.box(x + i * 0.145, sill + 1.1, -0.257, i ? 0.012 : 0.022, 2.2, 0.01, '#1c1513')
   k.box(x, sill + 0.14, -0.25, 1.26, 0.24, 0.02, tone.iron)
@@ -293,41 +308,195 @@ function doorway(k: Kit, x: number, letter: string, brick: string) {
   // Two stone steps reach the drive, about 30 cm below the floor.
   k.box(x, sill - 0.35, 0.02, 1.9, 0.7, 0.68, tone.stone)
   k.box(x, sill - 0.45, 0.4, 2.2, 0.5, 0.76, tone.stone)
-  const lamp = a ? tone.iron : '#e4e2da'
-  k.box(x, 2.8, 0.1, 0.04, 0.05, 0.2, lamp)
-  k.cyl(x, 2.63, 0.17, 0.09, 0.055, 0.22, a ? 'glass:#8c8a78' : lamp, 8)
-  k.cyl(x, 2.78, 0.17, 0.02, 0.12, 0.1, lamp, 8)
+  k.box(x, 2.8, 0.1, 0.04, 0.05, 0.2, tone.iron)
+  k.cyl(x, 2.63, 0.17, 0.09, 0.055, 0.22, 'glass:#8c8a78', 8)
+  k.cyl(x, 2.78, 0.17, 0.02, 0.12, 0.1, tone.iron, 8)
   k.sign(x, 2.46, 0.051, 0.2, 0.19, letter, 'transparent', '#191919', 0, { height: 0.7 })
-  if (a) k.box(x, 3.24, 0.02, 1.32, 0.42, 0.08, tone.stone)
+  if (letter === 'A') k.box(x, 3.24, 0.02, 1.32, 0.42, 0.08, tone.stone)
   else {
-    k.box(x, 3.22, 0.03, 1.05, 0.72, 0.12, 'stone:#d6cbb0')
-    k.at(x + 0.08, 3.24, 0.1, 0, () => arms(k, 0.62, 0.68))
+    k.box(x, 3.2, 0.03, 1.02, 0.8, 0.12, 'stone:#d6cbb0')
+    k.at(x, 3.22, 0.09, 0, () => arms(k, 0.63, 0.74))
   }
 }
 
-/** Quartered shield over Door B. The charges are simplified. */
+/** Quartered shield over Door B, painted on a white-edged board. The two lions
+ * passant, their label and the lion rampant are reduced to a few strokes. */
 function arms(k: Kit, w: number, h: number) {
   const red = '#b52a2c',
     blue = '#243767',
-    gold = '#d9a93b',
+    buff = '#cdb27a',
     pale = '#ece8dc'
   const q = w / 2,
-    r = h * 0.4,
-    y = h / 2 - r * 1.8
-  k.box(-q / 2, h / 2 - r / 2, 0, q, r, 0.03, pale)
-  k.box(q / 2, h / 2 - r / 2, 0, q, r, 0.03, red)
-  k.box(q / 2, h / 2 - r * 1.4, 0, q, r * 0.8, 0.03, red)
-  k.box(-q / 2, h / 2 - r * 1.4, 0, q, r * 0.8, 0.03, blue)
-  k.tri([-q, y, 0.015], [0, -h / 2, 0.015], [0, y, 0.015], blue)
-  k.tri([0, y, 0.015], [0, -h / 2, 0.015], [q, y, 0.015], red)
-  k.box(-q / 2, h / 2 - r / 2, 0.018, q * 1.1, 0.06, 0.012, red, 0, 0, -0.75)
-  for (let i = 0; i < 3; i++) k.box(q / 2, h / 2 - r * (0.22 + i * 0.28), 0.018, q * 0.7, 0.03, 0.012, gold)
-  k.box(q / 2, h / 2 - r * 1.42, 0.018, q * 0.32, r * 0.6, 0.012, gold, 0, 0, 0.35)
-  k.box(q / 2, h / 2 - r * 1.38, 0.02, q * 0.68, 0.03, 0.012, gold, 0, 0, -0.35)
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 4; j++)
-      if ((i + j) % 2)
-        k.box(-q + ((i + 0.5) * q) / 4, h / 2 - r - ((j + 0.5) * r) / 5, 0.018, q / 4, r / 5, 0.012, pale)
+    top = h / 2,
+    bar = h * 0.1,
+    reach = top + bar
+  /** Height of the curved lower edge. */
+  const edge = (u: number, r = q) => bar - reach * Math.sqrt(Math.max(0, 1 - (u / r) ** 2))
+  const cell = (a: number, b: number, low: number, high: number, z: number, finish: string, n = 2) =>
+    fill(
+      k,
+      Array.from({ length: n + 1 }, (_, i): [number, number, number] => {
+        const u = a + ((b - a) * i) / n
+        return [u, Math.max(low, edge(u)), Math.max(high, edge(u))]
+      }),
+      finish,
+      z
+    )
+  // The white edge shows all round the painted face.
+  const rim = q + 0.018
+  fill(
+    k,
+    Array.from({ length: 17 }, (_, i): [number, number, number] => {
+      const u = -rim + (rim * i) / 8
+      return [u, edge(u, rim) - 0.018, top + 0.018]
+    }),
+    pale,
+    0.02
+  )
+  cell(-q, 0, bar, top, 0.035, red)
+  cell(0, q, -top, top, 0.035, red, 8)
+  cell(-q, 0, -top, bar, 0.035, buff, 8)
+  const n = 5,
+    side = q / n,
+    rise = reach / 6
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 6; j++) {
+      const a = -q + i * side,
+        high = bar - j * rise
+      if ((i + j) % 2 === 0) cell(a, a + side, high - rise, high, 0.045, blue)
+    }
+  stroke(
+    k,
+    [
+      [-q * 0.9, top - 0.035],
+      [-q * 0.12, bar + 0.045],
+    ],
+    0.085,
+    0.045,
+    pale
+  )
+  for (const [u, v] of [
+    [-0.87, 0.36],
+    [-0.87, 0.16],
+    [-0.62, 0.16],
+    [-0.14, 0.84],
+    [-0.14, 0.56],
+  ]) {
+    const x = u * q,
+      y = bar + v * (top - bar)
+    stroke(
+      k,
+      [
+        [x, y - 0.03],
+        [x, y + 0.03],
+      ],
+      0.012,
+      0.045,
+      pale
+    )
+    stroke(
+      k,
+      [
+        [x - 0.022, y + 0.008],
+        [x + 0.022, y + 0.008],
+      ],
+      0.012,
+      0.045,
+      pale
+    )
+  }
+  // Strokes are given in quarter widths from the middle of the shield.
+  const draw = (line: Vec2[], y: number, width: number) =>
+    stroke(
+      k,
+      line.map(([u, v]): Vec2 => [u * q, y + v * q]),
+      width,
+      0.045,
+      buff
+    )
+  for (const y of [bar + 0.17, bar + 0.075]) {
+    draw(
+      [
+        [0.12, 0.04],
+        [0.36, 0.02],
+        [0.74, 0],
+      ],
+      y,
+      0.042
+    )
+    draw(
+      [
+        [0.72, 0.02],
+        [0.88, 0.1],
+        [0.66, 0.13],
+      ],
+      y,
+      0.012
+    )
+    for (const u of [0.2, 0.4, 0.66])
+      draw(
+        [
+          [u, -0.02],
+          [u - 0.06, -0.13],
+        ],
+        y,
+        0.016
+      )
+  }
+  stroke(
+    k,
+    [
+      [q * 0.1, top - 0.03],
+      [q * 0.92, top - 0.03],
+    ],
+    0.024,
+    0.05,
+    pale
+  )
+  for (const u of [0.2, 0.51, 0.82])
+    stroke(
+      k,
+      [
+        [q * u, top - 0.035],
+        [q * u, top - 0.085],
+      ],
+      0.03,
+      0.05,
+      pale
+    )
+  draw(
+    [
+      [0.56, -0.12],
+      [0.48, -0.42],
+      [0.56, -0.72],
+    ],
+    bar,
+    0.06
+  )
+  for (const limb of [
+    [
+      [0.48, -0.3],
+      [0.18, -0.16],
+    ],
+    [
+      [0.46, -0.5],
+      [0.14, -0.52],
+    ],
+    [
+      [0.52, -0.72],
+      [0.22, -0.86],
+    ],
+    [
+      [0.54, -0.72],
+      [0.42, -1.06],
+    ],
+    [
+      [0.6, -0.62],
+      [0.8, -0.42],
+      [0.72, -0.14],
+    ],
+  ] as Vec2[][])
+    draw(limb, bar, 0.022)
 }
 
 /** One long elevation. The gables stand flush with the wall between them. */
@@ -341,8 +510,9 @@ function elevation(
 ) {
   const slots: Vec2[] = []
   let x = ends[0]
-  for (const g of list) {
+  list.forEach((g, n) => {
     if (g.from > x + 0.01) slots.push([x, g.from])
+    const room = [g.from - x, (list[n + 1]?.from ?? ends[1]) - g.to]
     x = g.to
     const paint = brick((g.from + g.to) / 2)
     const entry = near ? g.door : undefined
@@ -356,7 +526,7 @@ function elevation(
         if (!floor && covered && u > covered[0] && u < covered[1]) continue
         const arched = isArch(l)
         holes.push({ x: u, s, w: width(l), h: arched ? archSpring - s : h, arched })
-        light(k, l, floor, near || !floor, near && !floor && !!g.barred)
+        light(k, l, floor, near && !floor && !!g.barred)
       }
     })
     if (entry) {
@@ -388,41 +558,83 @@ function elevation(
     )
     verge(k, line, near, line.length > 3 || g.to - g.from > 5)
     gableRoof(k, outline(g), back)
-    // Lead cheeks where a gable rises beside the main eaves.
-    for (const [u, sign] of [
-      [g.from, -1],
-      [g.to, 1],
-    ]) {
-      const foot: P3 = [u, gutter, 0],
-        behind: P3 = [u, spring, back(spring)],
-        top: P3 = [u, spring, 0]
-      const uv: Vec2[] = [
-        [0, 0],
-        [1, 1],
-        [0, 1],
-      ]
-      if (sign > 0) k.tri(foot, behind, top, tone.lead, uv)
-      else k.tri(foot, top, behind, tone.lead, uv)
+    ;[g.from, g.to].forEach((u, i) => {
+      if (room[i] > 0.1) cheek(k, u, i ? 1 : -1, paint)
+    })
+    // Flush label course at the foot of the lintels, stepped up and over each one.
+    const strip = (a: number, b: number, low: number, high: number) => {
+      if (near) k.box((a + b) / 2, (low + high) / 2, 0.012, b - a, high - low, 0.035, tone.moulding)
+      else rect(k, a, b, low, high, tone.moulding, 0.02)
     }
-    if (!near) continue
-    // Flush label course at the foot of the lintels.
     floors.slice(0, 2).forEach(({ s, h }) => {
-      const y = s + h - 0.33
+      const y = s + h - 0.33,
+        top = s + h + 0.3
       let u = g.from
       for (const o of holes.filter((o) => o.s <= y && o.s + o.h > y).sort((a, b) => a.x - b.x)) {
-        const half = o.w / 2 + (entry && o.x === entry.u && s < 1 ? 0.36 : 0.23)
-        if (o.x - half - u > 0.15)
-          k.box((u + o.x - half) / 2, y, 0.012, o.x - half - u, 0.05, 0.035, tone.moulding)
+        const arch = entry && o.x === entry.u && s < 1,
+          half = o.w / 2 + (arch ? 0.36 : 0.23)
+        if (o.x - half - u > 0.15) strip(u, o.x - half, y - 0.025, y + 0.025)
         u = o.x + half
+        if (arch) continue
+        for (const [a, b] of [
+          [o.x - half - 0.05, o.x - half],
+          [u, u + 0.05],
+        ])
+          strip(a, b, y - 0.025, top)
+        strip(o.x - half - 0.05, u + 0.05, top, top + 0.05)
       }
-      if (g.to - u > 0.15) k.box((u + g.to) / 2, y, 0.012, g.to - u, 0.05, 0.035, tone.moulding)
+      if (g.to - u > 0.15) strip(u, g.to, y - 0.025, y + 0.025)
     })
-  }
+  })
   if (ends[1] > x + 0.01) slots.push([x, ends[1]])
   for (const [a, b] of slots) {
     rect(k, a, b, footing, gutter, brick((a + b) / 2))
     k.box((a + b) / 2, gutter - 0.02, 0.1, b - a, 0.14, 0.2, tone.iron)
+    // Slates run down to the gutter only here. They oversail the west gable.
+    const west = a || -0.08,
+      far = b || 0.08
+    panel(
+      k,
+      [
+        [west, gutter, 0],
+        [far, gutter, 0],
+        [far, gutter + eave * pitch, -eave],
+        [west, gutter + eave * pitch, -eave],
+      ],
+      tone.slate
+    )
   }
+}
+
+/** Side of a gable above the eaves: a brick return, then lead back to the slates. */
+function cheek(k: Kit, u: number, side: number, brick: string) {
+  const deep = 0.5
+  const face = (ring: Vec2[], finish: string) => {
+    const p = (side > 0 ? ring : [...ring].reverse()).map(([z, y]): P3 => [u, y, z])
+    const uv = p.map(([, y, z]): Vec2 => [-side * z, y])
+    for (let i = 2; i < p.length; i++) k.tri(p[0], p[i - 1], p[i], finish, [uv[0], uv[i - 1], uv[i]])
+  }
+  const foot = gutter + deep * pitch
+  face(
+    [
+      [0, gutter],
+      [-deep, foot],
+      [-deep, spring],
+      [0, spring],
+    ],
+    brick
+  )
+  face(
+    [
+      [-deep, foot],
+      [back(spring), spring],
+      [-deep, spring],
+    ],
+    tone.lead
+  )
+  // The kneeler moulding turns the corner.
+  k.box(u + side * 0.03, spring - 0.06, -0.165, 0.06, 0.2, deep + 0.17, tone.verge)
+  k.box(u + side * 0.02, spring - 0.23, -0.2, 0.04, 0.15, deep + 0.1, tone.moulding)
 }
 
 /** Tile-hung end gable. Brown brick begins at its middle downpipe. */
@@ -458,11 +670,17 @@ function eastGable(k: Kit) {
   ]
   k.at(0, 0, 0.06, 0, () => {
     openWall(k, from, east, tiles, spring, holes, tone.tile, 0.2)
-    k.tri([from, spring, 0], [east, spring, 0], [seam, peak, 0], tone.tile)
+    // The scan's bright top course would fall on this joint. Start a fresh sheet.
+    k.tri([from, spring, 0], [east, spring, 0], [seam, peak, 0], tone.tile, [
+      [from, 9],
+      [east, 9],
+      [seam, 9 + peak - spring],
+    ])
   })
   k.box((from + east) / 2, tiles - 0.02, 0.05, east - from, 0.09, 0.16, tone.tile)
   verge(k, line, true, true, 0.06)
-  // Lead strip with a scalloped foot below the corbelled verge.
+  // Lead strip with a finely stepped foot below the corbelled verge.
+  const lead = '#8f9aa1'
   for (let j = 1; j < 3; j++) {
     const [a, p] = line[j - 1],
       [b, q] = line[j]
@@ -470,21 +688,17 @@ function eastGable(k: Kit) {
       c = (b - a) / d,
       s = (q - p) / d
     const at = (u: number, drop: number): P3 => [a + c * u + s * drop, p + s * u - c * drop, 0.078]
-    const n = 18,
+    const n = 24,
       step = (d - 0.75) / n
     for (let i = 0; i < n; i++) {
       const u = (j === 1 ? 0.45 : 0.3) + i * step
-      k.tri(at(u, 0.58), at(u + step, 0.58), at(u + step, 0.38), '#aeb6ba')
-      k.tri(at(u, 0.58), at(u + step, 0.38), at(u, 0.38), '#aeb6ba')
-      k.tri(at(u, 0.58), at(u + step / 2, 0.68), at(u + step, 0.58), '#aeb6ba')
+      k.tri(at(u, 0.58), at(u + step, 0.58), at(u + step, 0.38), lead)
+      k.tri(at(u, 0.58), at(u + step, 0.38), at(u, 0.38), lead)
+      k.tri(at(u, 0.58), at(u + step / 2, 0.61), at(u + step, 0.58), lead)
     }
   }
   gableRoof(k, outline({ from, to: east, line: [[seam, peak]], lights: [[], [], []] }), () => -7.2)
-  k.tri([from, gutter, 0], [from, spring, 0.06], [from, spring, back(spring)], tone.lead, [
-    [0, 0],
-    [0, 1],
-    [1, 1],
-  ])
+  cheek(k, from, -1, tone.orange)
 }
 
 function chimney(k: Kit, u: number) {
@@ -505,7 +719,7 @@ function chimney(k: Kit, u: number) {
 
 export function hostelRange(k: Kit) {
   k.at(0, 0, front, 0, () => {
-    elevation(k, gables, [0, 50.1], true, (x) => (x < 32 ? tone.plum : tone.orange))
+    elevation(k, gables, [0, 50.1], true, (x) => (x < 32 ? tone.plum : x < 35.6 ? tone.russet : tone.orange))
     eastGable(k)
     // Moulded string courses. The upper one stops at the hanging tiles.
     for (const [y, end] of [
@@ -515,7 +729,7 @@ export function hostelRange(k: Kit) {
       k.box(end / 2, y, 0.02, end, 0.07, 0.09, tone.moulding)
       k.box(end / 2, y - 0.1, 0.012, end, 0.06, 0.055, tone.moulding)
     }
-    for (const u of [0.55, 12.4, 16.3, 20, 28.05, 31.85, 35.45, 46.75, 50.1])
+    for (const u of [0.55, 12.4, 16.3, 20, 28.05, 31.85, 35.45, 46.97, 49.97])
       downpipe(k, [
         [u, gutter - 0.2],
         [u, -0.35],
@@ -554,7 +768,7 @@ export function hostelRange(k: Kit) {
   })
   k.at(0, 0, rear, Math.PI, () => {
     const list = gables.slice(0, -1).map(mirror).reverse()
-    elevation(k, list, [-46.9, 0], false, (x) => (x > -32 ? tone.plum : tone.orange), [-47, -30.8])
+    elevation(k, list, [-46.85, 0], false, (x) => (x > -35.6 ? tone.russet : tone.orange), [-47, -30.8])
     for (const y of [3.52, 6.56]) k.box(-22.2, y, 0.02, 44.4, 0.12, 0.06, tone.moulding)
     for (const u of [0.55, 6.75, 12.4, 16.3, 20, 25.35, 28.05, 31.85, 35.45, 41.12])
       downpipe(k, [
@@ -564,14 +778,15 @@ export function hostelRange(k: Kit) {
   })
   eastReturn(k)
   westGable(k)
+  const foot = gutter + eave * pitch
   const slope = (z: number): P3[] => [
-    [-0.08, gutter, z],
-    [53, gutter, z],
+    [-0.08, foot, z],
+    [53, foot, z],
     [53, crown, middle],
     [-0.08, crown, middle],
   ]
-  panel(k, slope(front), tone.slate)
-  const [a, b, c, d] = slope(rear)
+  panel(k, slope(front - eave), tone.slate)
+  const [a, b, c, d] = slope(rear + eave)
   panel(k, [b, a, d, c], tone.slate)
   ridge(k, [1.1, crown, middle], [53, crown, middle])
   for (const u of [0.55, 16.1, 32]) chimney(k, u)
@@ -624,7 +839,7 @@ function westGable(k: Kit) {
     k.tri([-half, gutter, 0], [-u, gutter, 0], [-u, shoulder, 0], render)
     k.tri([u, gutter, 0], [half, gutter, 0], [u, shoulder, 0], render)
     k.tri([-u, shoulder, 0], [u, shoulder, 0], [0, crown, 0], render)
-    simpleSash(k, window.x, window.s, window.w, window.h)
+    sash(k, window.x, window.s, window.w, window.h)
     k.box(window.x, window.s - 0.05, 0.02, 0.86, 0.08, 0.18, tone.stone)
     downpipe(
       k,

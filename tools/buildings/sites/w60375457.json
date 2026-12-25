@@ -3,17 +3,17 @@
     {
       "name": "Richard Laws Building",
       "source": "https://commons.wikimedia.org/wiki/File:Richard_Laws_Building.jpg",
-      "windows": "East and south elevations. Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four gabled bays, two rooms wide, wrap white corner windows round both sides. Nine-light room windows sit between a stone sill course and a buff lintel band on every storey. Narrow bathroom casements flank the pipes on the recessed walls. The recessed entrance with timber posts is under the middle bay, which carries a railed roof terrace. The blank south end has a deep slot with white glazed doors and Juliet railings."
+      "windows": "East and south elevations. Photograph: DroitetLiberté, 17 September 2019, CC BY-SA 4.0. Four gabled bays, two rooms wide, wrap white corner windows round both sides on the upper storeys. On the ground storey the wall is flush between the bays, so only the outer corners have them. Nine-light room windows sit between a stone sill course and a buff lintel band. Narrow bathroom casements flank the pipes on the recessed walls, and stone blocks back the hoppers. The brick-lined entrance has two free-standing timber posts under a deeper lintel. The middle bay above has one wide pane between narrow lights on each floor and a low white terrace rail. The blank south end has a deep slot with white glazed doors and Juliet railings."
     },
     {
       "name": "Richard Laws Building, east front in 2002",
       "source": "https://www.cambridge2000.com/cambridge2000/html/2002/P3285660.html",
-      "windows": "Cambridge 2000 photograph, 28 March 2002, reference only. Shows the same bays, the low brick wall with a stone coping at the south-east corner and the sawtooth line of roofs. The page credits Bland, Brown and Cole, 2000–2001."
+      "windows": "Cambridge 2000 photograph, 28 March 2002, reference only. Shows the same bays, the low brick wall with a stone coping on both sides of the porch and the sawtooth line of roofs. The page credits Bland, Brown and Cole, 2000–2001."
     },
     {
       "name": "Richard Laws Building, west front",
       "source": "https://www.st-edmunds.cam.ac.uk/college-life/accommodation/",
-      "windows": "College photograph from the field, undated, reference only. Four gables with brick centre panels, a full-height stair window three lights wide and a single-storey flat-roofed brick store with a slatted panel in front of it."
+      "windows": "College website photograph DSC_3414, camera date 8 April 2024, photographer not named, reference only. Four gables with brick centre panels, a full-height stair window three lights wide with white double doors at its foot, and a single-storey flat-roofed brick store with a square trellis on its wall."
     },
     {
       "name": "Richard Laws Building, roof",
@@ -24,7 +24,9 @@
   "issues": [
     "Measured from the 1 m survey, registered to the outline within about 0.7 m: main ridge, cross gables, hips, stack positions and the low store on the west. Storey height (2.73 m), window sizes, bay widths and setbacks are scaled from photographs and are estimates.",
     "The north end has no known photograph. Its slot, narrow windows and low lobby door are estimates that follow the south end and the mapped outline.",
-    "Ground at the south-east corner is about 0.9 m below the entrance floor in the walking surface. The low terrace wall is drawn close to the building to keep the mapped footpath clear. Its real distance is wider.",
-    "Brick, stone and slate tints are matched by eye to photographs in different light. No current close view of the entrance doors was found."
+    "Ground at the south-east corner is about 0.9 m below the entrance floor in the walking surface, and ground at the north-east corner is about 0.3 m above it. The low terrace wall is drawn close to the building to keep the mapped footpath clear, and it stops short of the north end where the ground meets its coping. Its real distance is wider.",
+    "The stair doors on the west are scaled from the photograph, with their head about 3.5 m and their foot about 1.4 m above the entrance floor. The store hides their foot, so the landing behind it is an estimate.",
+    "Brick, stone and slate tints are matched by eye to photographs in different light. No current close view of the entrance doors was found, so their width and position in the back wall of the porch are estimates.",
+    "The choice of rooms with lamps on is illustrative."
   ]
 }
