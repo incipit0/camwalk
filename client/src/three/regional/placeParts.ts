@@ -84,7 +84,9 @@ function between(ring: P3[], uv: Vec2[], low: number, high: number): [P3[], Vec2
       const j = (i + 1) % points.length,
         a = (map[i][1] - limit) * side,
         b = (map[j][1] - limit) * side
-      if (a >= 0) {
+      // A corner on the limit can fall just short of it by rounding. Dropping
+      // it would leave a hole along the top of the slope.
+      if (a >= -1e-6) {
         kept.push(p)
         keptMap.push(map[i])
       }

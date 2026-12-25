@@ -893,6 +893,16 @@ export function resolveWaypoint(query: string): Waypoint | undefined {
 
 export const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1])
 
+// Open ways that squeeze between two mapped buildings. The grid finds no cell
+// between the walls, so the route keeps to the mapped line.
+const pinched = new Set([
+  'w1421108252',
+  'w3992997',
+  'w1263787527', // Beside Young's Court, Regent Street
+  'w147495445', // St Andrew's Street to Downing Place
+  'w4235422', // Parkside Pools and the Kelsey Kerridge sports centre
+])
+
 function grid() {
   const graph = navigationGrid()
   const { stroke } = graph
@@ -905,8 +915,7 @@ function grid() {
       Math.max(1, roadWidth(f) * 0.42),
       false,
       // Hedges and walls stand close beside the ways of a place.
-      placeWays.has(f.id) ||
-        ((riversideWalk(f) || f.id === 'w1421108252' || f.id === 'w3992997') && 'centreline')
+      placeWays.has(f.id) || ((riversideWalk(f) || pinched.has(f.id)) && 'centreline')
     )
   }
   for (const f of streetAxes)
