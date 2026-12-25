@@ -1,0 +1,15 @@
+{
+  "frontages": [
+    {
+      "name": "Principal’s Lodge",
+      "address": "Newnham Walk, Cambridge",
+      "source": "https://ukmoho.co.uk/html/building/6515.html",
+      "windows": "Louis Osman, under construction in 1956. N Chadwick’s photograph of 28 May 2014 shows the stone colonnade, two oak doors in a rendered wall, two blank stone panels and two sashes above, and six tall sashes on the east side. John Sutton’s views of 2018 and 2024 confirm the front from the Walk. https://www.geograph.org.uk/photo/4055311 https://www.geograph.org.uk/photo/5943037 https://www.british-history.ac.uk/vch/cambs/vol3/pp493-495"
+    }
+  ],
+  "issues": [
+    "The Latin inscription on the cornice cannot be read in the photographs and is left out.",
+    "No photograph of the south or west side was found. Their windows, the garden wing and the join between the two roofs are estimates. The courtyard enclosed in 1993 is covered by the plain metal roof.",
+    "The eaves and the highest point follow the 2022 surface. The height of the colonnade is scaled from the photographs. The garden wall beside the east front is not in the mapped data and is not modelled."
+  ]
+}
