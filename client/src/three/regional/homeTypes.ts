@@ -185,6 +185,8 @@ export type HomeOptions = {
   stackBand?: Finish
   loft?: ('box' | 'light' | 'solar' | 'dormer')[]
   garden?: Edging
+  /** Boundary down each open side, also beside an open front. At a corner it runs to the back of the house. */
+  flank?: Exclude<Edging, 'open' | 'none'>
   /** Side drive, front parking or a path only. The paving is picked by ID unless it is named. */
   drive?: 'side' | 'front' | 'none'
   paving?: 'block' | 'gravel' | 'concrete' | 'tarmac' | 'flags'

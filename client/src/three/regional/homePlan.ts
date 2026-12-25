@@ -208,7 +208,7 @@ function boundary(way: Feature) {
   }
 }
 
-type Segment = { a: Vec2; b: Vec2; half: number; owner: string; name?: string }
+type Segment = { a: Vec2; b: Vec2; half: number; owner: string; name?: string; kerb?: number }
 const cell = 14
 // Cells around the planned homes. The rest of the city stays out of the grid.
 function around(plans: Draft[]) {
@@ -256,7 +256,14 @@ function* waySegments(ways: Feature[]) {
   for (const f of ways)
     if (f.tags.tunnel !== 'yes')
       for (let i = 1; i < f.points.length; i++)
-        yield { a: f.points[i - 1], b: f.points[i], half: halfWidth(f), owner: f.id, name: f.tags.name }
+        yield {
+          a: f.points[i - 1],
+          b: f.points[i],
+          half: halfWidth(f),
+          owner: f.id,
+          name: f.tags.name,
+          kerb: boundary(f),
+        }
 }
 function distance(x: number, z: number, { a, b }: Segment) {
   const dx = b[0] - a[0],
@@ -1108,6 +1115,16 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         return true
       }
       while (gap > 0.1 && !free(gap)) gap -= 0.15
+      // A boundary round the corner stands behind the footway of the side street.
+      const behind = (g: number) => {
+        for (let v = -Math.min(8, reach(start)); v < depth; v += 0.5) {
+          const [x, z] = toWorld(frame, [start + turn * g, v])
+          for (const s of ways(x, z, 5))
+            if (s.owner !== way.id && s.name !== way.tags.name && distance(x, z, s) < s.kerb!) return false
+        }
+        return true
+      }
+      if (options.flank && !owner) while (gap > 0.1 && !behind(gap)) gap -= 0.1
       return { gap: Math.max(0, gap), next: homes.has(owner), whole, front }
     })
     const left = -beside[0].gap,
@@ -1194,6 +1211,11 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
         start = -1
       }
     }
+    // How far forward a boundary beside the house runs. A bay keeps some room.
+    const stop = (u: number) => {
+      const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
+      return -(near ? near.out + 0.45 : 0.9)
+    }
     if (edging && deep > 0.75) {
       const stops = gates.slice().sort((a, b) => a[0] - b[0])
       let from = left + 0.05
@@ -1205,16 +1227,21 @@ function gardens(plans: Draft[], walls: Grid, ways: Grid) {
       // Each home keeps the boundary on its left. The last one closes the row.
       const divider: ItemKind = edging === 'wall' || edging === 'rail' ? 'fence' : edging
       const half = thickness[divider] / 2 + 0.03
-      const stop = (u: number) => {
-        const near = frontBays(p).find((bay) => Math.abs(u - bay.centre) < bay.wide / 2 + 0.4)
-        return -(near ? near.out + 0.45 : 0.9)
-      }
       for (const t of [0, 1]) {
         if (t && beside[1].next) continue
+        if (options.flank && !p.joined[t]) continue
         const u = t ? right - half : left + half
         if (gates.some(([g0, g1]) => u > g0 - half && u < g1 + half)) continue
         add(divider, [u, -line(u) + thickness[edging] / 2 + 0.02], [u, stop(u)], 0.8)
       }
+    }
+    const { flank } = options
+    for (const t of flank ? [0, 1] : []) {
+      const half = thickness[flank!] / 2 + 0.01
+      if (p.joined[t] || beside[t].gap < half * 2) continue
+      const u = t ? right - half : left + half
+      const start = edging ? thickness[edging] / 2 + 0.02 : 0
+      add(flank!, [u, start - line(u)], [u, beside[t].whole ? stop(u) : depth], 0.8)
     }
     // One boarded gate across the whole passage, level with the house which
     // stands further back. The home on the left of the passage builds it.

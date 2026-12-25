@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { region } from '../../client/src/geo/region'
 import { Kit } from '../../client/src/three/kit'
 import { coat } from '../../client/src/three/regional/homeFinish'
-import { planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
+import { homeSolids, planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
 import { doorHead, openings, paintHome } from '../../client/src/three/regional/suburbanHome'
+import { nearest } from '../../client/src/three/streetPlan'
 
 const vinery = region.roads.find((f) => f.id === 'w47185234')!
 /** The pair at the park end of the terrace 95 to 113, described again. */
@@ -65,6 +66,29 @@ test('A lintel over the door adds one panel and changes nothing else', () => {
     assert.ok([...before].every((f) => after.has(f)))
     assert.ok(added.every((f) => f.startsWith(coat(lintel).tint)))
   }
+})
+
+test('A boundary runs down the open side of a corner plot, behind the footway of the side street', () => {
+  const [inner, end] = pair({ garden: 'wall' }, { flank: 'rail' })
+  const rails = end.garden!.items.filter((item) => item.kind === 'rail')
+  assert.equal(rails.length, 1)
+  const [{ a, b }] = rails
+  assert.ok(a[0] < -0.3 && a[0] === b[0], 'stands at the open end')
+  assert.ok(a[1] < -3 && Math.abs(b[1] - end.depth) < 0.1, 'runs from the street to the back of the house')
+  // It takes the place of the usual fence, and the party side stays as it was.
+  assert.ok(!end.garden!.items.some((item) => item.kind === 'fence'))
+  assert.deepEqual(inner.garden, pair({ garden: 'wall' })[0].garden)
+  const court = region.roads.find((f) => f.id === 'w3959606')!.points
+  for (const at of [a, b].map((q) => toWorld(end.frame, q)))
+    for (let i = 1; i < court.length; i++)
+      assert.ok(nearest(...at, court[i - 1], court[i]) > 4.6 ** 2, 'stands on the footway')
+  // Beside an open front it stands on its own.
+  const [, open] = pair({ garden: 'open' }, { flank: 'fence' })
+  assert.deepEqual(
+    open.garden!.items.filter((item) => item.kind !== 'bins').map((item) => item.kind),
+    ['fence']
+  )
+  assert.ok(homeSolids(open).some((f) => f.id === open.id + '-fence-0' && !Number.isNaN(f.points[0][0])))
 })
 
 test('The doors of a wing can have a colour of their own', () => {

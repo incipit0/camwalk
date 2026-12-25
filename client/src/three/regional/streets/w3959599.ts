@@ -50,16 +50,6 @@ const room = (left: number, right: number, from: number, to: number, high = 2.9)
   at: [left, right, from, to],
   wing: high,
 })
-/** Garden wall round the corner of Romsey Road. */
-const corner = (left: number, right: number, from: number, to: number): Add[number] => ({
-  at: [left, right, from, to],
-  wing: {
-    eaves: 0.76,
-    wall: 'gault:#b7a47c',
-    cover: 'slate:#b3a68c',
-    walls: { front: {}, left: {}, right: {}, rear: {} },
-  },
-})
 /** Side wall of a porch. */
 const cheek = (left: number): Add[number] => ({ at: [left, left + 0.18, -0.76, 0], wing: 2.6 })
 /** The same change for every second home from the left. */
@@ -171,6 +161,8 @@ export default {
             stackWall: 'brick:#80594a',
             pots: 2,
             paving: 'tarmac',
+            // Panel fences beside the drive, 2017
+            flank: 'fence',
           },
         ],
       ],
@@ -606,6 +598,8 @@ export default {
             bay: { base: cream },
             paint: '#2b2d30',
             garden: 'open',
+            // Boarded fence beside Danesbury Court, 2015
+            flank: 'fence',
             drive: 'front',
             paving: 'block',
             add: [
@@ -657,7 +651,12 @@ export default {
       homes: [
         ['w430376635', 'R'],
         ['w430376634', 'L', { paint: '#2f4f7c' }],
-        ['w133271136', 'L', { eaves: 5.1, ridge: 8.1, walls: { left: { upper: [[0.32, 0.6, 1]] } } }],
+        // Fence between the drive and the gate of the park, 2018
+        [
+          'w133271136',
+          'L',
+          { flank: 'fence', eaves: 5.1, ridge: 8.1, walls: { left: { upper: [[0.32, 0.6, 1]] } } },
+        ],
       ],
     },
     {
@@ -991,12 +990,9 @@ export default {
               0: {
                 bay: { ...creamBay, top: 'battlement' },
                 walls: { left: { bay: { wide: 2.6, at: 0.27 }, upper: [[0.27, 1.05, 1]] } },
-                add: [
-                  wing(1.2, 4.45, 8.7, 11.4),
-                  corner(-1.85, -1.62, -4.15, 8.6),
-                  corner(-1.62, 3.05, -4.15, -3.92),
-                ],
-                garden: 'open',
+                // Low wall and hooped iron rail, round the corner as well.
+                garden: 'rail',
+                flank: 'rail',
               },
               1: { garden: 'rail' },
               2: { bay: { top: 'parapet' } },
