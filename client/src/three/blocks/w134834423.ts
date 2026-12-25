@@ -1,5 +1,5 @@
 import { door, gauge, sash, wall, type Part } from '../regional/mawsonJoinery'
-import { gault, pipe, plain, range, stack } from '../regional/mawsonTerraces'
+import { garden, gardenDepth, gault, pipe, plain, range, stack } from '../regional/mawsonTerraces'
 import type { BuildingDetail } from './types'
 
 // The pair next to No. 26, probably 22 and 24 Mawson Road. There is no
@@ -31,6 +31,8 @@ export default {
           )
         wall(k, w, base, h, tint, parts, '#cdbd9b')
         pipe(k, 0, base, h)
+        // The mapped fronts stand a little behind the footway, so pave up to the doors.
+        garden(k, -w / 2, w / 2, gardenDepth('w143954794', p[2], p[3]), { gate: [-w / 2, w / 2] })
         for (const s of [-1, 1]) stack(k, s * (w / 2 - 0.34), -3.55, h + 1.6, h + 3.3, tint, 4)
       },
       back: plain(k, tint, () => [-3, 0.4, 3].map((x) => sash(x, 3.5, 0.85, 1.3, { head })), '#cdbd9b'),

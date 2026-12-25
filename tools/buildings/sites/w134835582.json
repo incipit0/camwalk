@@ -3,11 +3,12 @@
     {
       "name": "11 Mawson Road",
       "address": "11 Mawson Road, Cambridge",
-      "source": "https://capturingcambridge.org/petersfield/mawson-road/5-mawson-road/",
-      "windows": "The distant May 2020 view shows two first-floor sashes in one stone surround and a bay behind a hedge."
+      "source": "https://www.geograph.org.uk/photo/7906796",
+      "windows": "The view of 28 July 2023 shows a pair of sashes in one stone surround above a stone bay, and a red door under a round arch on the right with a blue number beside it."
     }
   ],
   "issues": [
-    "The ground floor, door and rear are estimates. The bay projection is reduced to clear the mapped pavement."
-  ]
+    "A parked car hides the foot of the bay. Its projection is reduced to clear the mapped pavement. The rear is an estimate."
+  ],
+  "lastVerified": "2026-12-25"
 }

@@ -126,6 +126,8 @@ export default {
       stack(k, 0.36 - w / 2, -4.1, h + 1.7, h + 3.55, sooty, 3)
       pipe(k, 0.12 - w / 2, base, h)
       for (const x of [-0.5, 1.75]) rooflight(k, x, h + 1.42, -2.05, Math.atan2(rise, 4.1), 0.75, 0.9)
+      // The mapped front leaves no room for the low walls in the photograph,
+      // so garden() only draws them where the footway stands clear.
       garden(k, -w / 2, w / 2, from(first / 2), {
         gate: [2, w / 2 - 0.05],
         wall: sooty,

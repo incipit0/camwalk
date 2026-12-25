@@ -268,10 +268,17 @@ export function lunette(k: Kit, x: number, y: number, r: number, z: number, tint
 
 // The recessed porches of Albert Houses. A white arch stands on moulded
 // blocks, with a plastered passage running back to the door.
-export function porch(x: number, floor: number, base: number, paint: string, side: number, tint = white): Part {
+export function porch(
+  x: number,
+  floor: number,
+  base: number,
+  paint: string,
+  side: number,
+  tint = white,
+  deep = 1.02
+): Part {
   const r = 0.4,
-    spring = 2.06,
-    deep = 1.02
+    spring = 2.06
   return {
     hole: opening(x, 2 * r, base, spring + r, 0.12),
     draw(k) {

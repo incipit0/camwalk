@@ -144,11 +144,11 @@ test('Albert Houses pair their porches as photographed and keep the gardens behi
   const porches = Array.from({ length: 12 }, (_, i) => (blocks[2 * i] + blocks[2 * i + 1]) / 2).sort(
     (a, c) => a - c
   )
-  // 17 and 19, 23 and 25, 27 and 29, then 33 and 35 share a pier.
+  // 15 and 17, 19 and 21, 23 and 25, 27 and 29, then 33 and 35 share a pier.
   const paired = porches.flatMap((x, i) =>
     i && x - porches[i - 1] < 1.4 ? [`${13 + 2 * i}|${15 + 2 * i}`] : []
   )
-  assert.deepEqual(paired, ['17|19', '23|25', '27|29', '33|35'])
+  assert.deepEqual(paired, ['15|17', '19|21', '23|25', '27|29', '33|35'])
   assert.ok(signs.join(' ').includes('ALBERT'))
 
   const [, , , , from, to] = b.points,

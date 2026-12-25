@@ -24,7 +24,8 @@ import type { BuildingDetail } from './types'
 // https://capturingcambridge.org/petersfield/mawson-road/39-mawson-road/
 // https://capturingcambridge.org/petersfield/felton-street/
 const brick = 'stock:#dfd3ae',
-  band = 'brick:#b9705c',
+  band = 'stock:#c79a80',
+  board = '#dedcd4',
   blue = '#3b7f99',
   deep = '#2d6880',
   black = '#34363a',
@@ -45,7 +46,7 @@ function dormer(k: Kit, x: number, h: number) {
   k.at(x, 0, front, 0, () => {
     wall(k, 2 * half, foot, top, brick, [sash(0, foot + 0.2, 0.68, 1.02, { depth: 0.07, sill: '#e3dfd2' })])
     k.tri([-half, top, 0], [half, top, 0], [0, top + rise, 0], brick)
-    barge(k, 2 * half, top, rise, black, 0.17, 0.14)
+    barge(k, 2 * half, top, rise, board, 0.17, 0.14)
     k.box(0, top + rise + 0.1, 0.12, 0.07, 0.34, 0.07, black)
   })
   for (const s of [-1, 1]) {
@@ -122,7 +123,7 @@ export default {
       wall: brick,
       roof: tile,
       ridgeTile: '#8a5e4d',
-      verge: black,
+      verge: board,
       over: 0.22,
       attic: 'left',
       front(w, base, h) {
@@ -195,7 +196,7 @@ export default {
           [8.05, -1.4, -0.6],
         ])
           k.box((a + b) / 2, y, 0.004, b - a, 0.075, 0.03, band)
-        barge(k, w, h, rise, '#a9a8a6', 0.2, 0.2)
+        barge(k, w, h, rise, board, 0.2, 0.2)
         // Boarded shop door on the return, in line with the fascia.
         const x = w / 2 - 0.86
         k.box(x, 1.44, 0.03, 0.98, 2.88, 0.07, blue)

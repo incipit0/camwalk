@@ -2,9 +2,11 @@ import { bay, door, lintel, sash, wall, white, type Part } from '../regional/maw
 import { pipe, plain, range, red, stack } from '../regional/mawsonTerraces'
 import type { BuildingDetail } from './types'
 
-// 28 and 30 Mawson Road, a red-brick pair built after about 1900 on the
-// site of the florist's glasshouses. The 2020 view north gives the two
-// outer bays, the paired lights above and the doors in the middle.
+// 28 and 30 Mawson Road, a red-brick pair. The 1891 census lists households
+// at both numbers. The 2020 view north gives the two outer bays, the paired
+// lights above and the doors in the middle.
+// https://capturingcambridge.org/petersfield/mawson-road/28-mawson-road/
+// https://capturingcambridge.org/petersfield/mawson-road/30-mawson-road/
 // https://capturingcambridge.org/petersfield/mawson-road/38-mawson-road/
 const cream = '#ece2cb'
 

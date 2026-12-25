@@ -6,8 +6,10 @@ import type { BuildingDetail } from './types'
 // 1–7 Mawson Road, four cottages straight onto the pavement. Nos. 3–7
 // follow the 2020 view south, with paired doors under a shared lintel and
 // a three-part window at No. 5. No. 1 mirrors No. 3 as an estimate. The
-// rear wings are plain and lower.
+// rear wings are plain and lower. The rendered end beside No. 9 follows the
+// view of 9 April 2026.
 // https://capturingcambridge.org/petersfield/mawson-road/5-mawson-road/
+// https://www.geograph.org.uk/photo/8292934
 const brick = 'stock:#d3cba9'
 const head = lintel(0.26, 0.17)
 const eaves = 5.1
@@ -67,7 +69,11 @@ export default {
         pipe(k, at(1.5), base, h)
         pipe(k, w / 2 - 0.1, base, h)
       },
-      right: plain(k, brick),
+      right(w, base, h, grade) {
+        plain(k, brick)(w, base, h, grade)
+        // Smooth white render where the end wall stands in front of No. 9.
+        k.box(-w / 2 + 0.92, (h + base) / 2, 0.006, 1.84, h - base, 0.035, '#ece8de')
+      },
       left: plain(k, brick),
       back(w, base, h, grade) {
         plain(k, brick)(w, base, h, grade)

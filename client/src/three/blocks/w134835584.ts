@@ -23,11 +23,15 @@ import type { BuildingDetail } from './types'
 
 // 15–39 Mawson Road. Albert Houses, twelve bay-fronted homes with white
 // round-arched porches and a former corner shop at No. 39. The 2020 views
-// show 23–37 closely and the north end at an angle. Handing at 15–21 comes
-// from the distant view. Door colours without a photograph are estimates.
+// show 23–37 closely. The view of 28 July 2023 faces 15 and gives its
+// windows, both doors and the pair of porches it shares with 17. Handing at
+// 19 and 21 is an estimate, and so are door colours without a photograph.
+// https://www.geograph.org.uk/photo/7906796
 // https://capturingcambridge.org/petersfield/mawson-road/23-mawson-road/
 // https://capturingcambridge.org/petersfield/mawson-road/27-mawson-road/
 // https://capturingcambridge.org/petersfield/mawson-road/39-mawson-road/
+// The side of No. 39 follows the view west of 3 March 2021.
+// https://www.geograph.org.uk/photo/6768162
 const cream = '#e6dfca'
 const brown: [string, string] = ['stock:#8d8478', 'stock:#77705f']
 const flat = gauge(brown),
@@ -46,12 +50,22 @@ type House = {
   wall?: string
   coping?: string
   rail?: boolean
+  /** Centres of the two upper windows, where a photograph gives them. */
+  lights?: [number, number]
 }
 const houses: House[] = [
-  { s: 1, head: 'flat', bars: 1, paint: '#5b3a34', wall: 'stock:#c5b799', brick: 'stock:#bdb2a0' },
-  { s: 1, head: 'painted', bars: 1, paint: '#33424d', wall: 'stock:#bba98c', trim: white },
-  { s: -1, head: 'painted', bars: 1, paint: '#2d4a3f', hedge: 1.35, trim: cream },
-  { s: 1, head: 'flat', bars: 2, paint: '#6d2f2c', hedge: 1.2, brick: 'stock:#b3aa9d' },
+  {
+    s: 1,
+    head: 'curved',
+    bars: 'margin',
+    paint: '#1f1b1d',
+    wall: 'stock:#c5b799',
+    brick: 'stock:#bdb2a0',
+    lights: [-0.62, 1.02],
+  },
+  { s: -1, head: 'painted', bars: 1, paint: '#8a1f27', wall: 'stock:#bba98c', trim: white },
+  { s: 1, head: 'painted', bars: 1, paint: '#2d4a3f', hedge: 1.35, trim: cream },
+  { s: -1, head: 'flat', bars: 2, paint: '#6d2f2c', hedge: 1.2, brick: 'stock:#b3aa9d' },
   { s: 1, head: 'flat', bars: 'margin', paint: '#2f3f39', hedge: 1.3 },
   { s: -1, head: 'flat', bars: 2, paint: '#45566a', wall: 'stock:#b3a78f', brick: 'stock:#b4aa9a' },
   { s: 1, head: 'flat', bars: 1, paint: '#20272f', wall: 'stock:#d5c08f', hedge: 1.25 },
@@ -116,9 +130,10 @@ function house(k: Kit, unit: number, base: number, h: number, floor: number, kin
   const style = { bars, head, sill: trim }
   const top = 4.96,
     sill = 3.5
+  const [near, far] = kind.lights ?? [-1.16 * s, 0.36 * s]
   const parts: Part[] = [
-    sash(-1.16 * s, sill, 0.95, top - sill, style),
-    sash(0.36 * s, sill, 0.9, top - sill, style),
+    sash(near, sill, 0.95, top - sill, style),
+    sash(far, sill, 0.9, top - sill, style),
     porch(1.72 * s, floor, base, paint, -s, trim),
   ]
   wall(k, unit, base, h, brick, parts, painted ? trim : '#8b8172')
@@ -158,7 +173,7 @@ export default {
             for (let j = 0; j < 14; j++)
               k.box(x + (j / 14 - 0.46) * unit, h - 0.18, 0.05, 0.11, 0.13, 0.13, 'stock:#80786c')
         }
-        for (const x of [w / 2 - unit * 1.05, w / 2 - unit * 0.12])
+        for (const x of [-w / 2 + unit * 0.42, w / 2 - unit * 1.05, w / 2 - unit * 0.12])
           rooflight(k, x, h + 1.45, -1.98, Math.atan2(rise, 3.95))
         // The name is cut in a small stone between Nos. 23 and 25.
         k.at(5 * unit - w / 2 + 0.08, 4.3, 0.02, 0, () => {
@@ -217,7 +232,25 @@ export default {
         const depth = gardenDepth('w143954794', p, b)
         garden(k, -w / 2, w / 2, depth, { gate: [-w / 2 + 0.95, w / 2], wall: 'stock:#cdbb98', height: 0.5 })
       },
-      right: plain(k, soot),
+      right(w, base, h, grade) {
+        // The side door and its window stand under rounded brick heads.
+        const at = (d: number) => d - w / 2,
+          head = gauge(brown, 0.2, 0.24)
+        plain(
+          k,
+          soot,
+          () => [
+            door(at(4.74), 1.0, 2.7, grade(at(4.74)) + 0.1, base, '#37403f', { head, light: 0.42 }),
+            sash(at(7.05), 0.84, 1.0, 1.74, { bars: 2, head }),
+            sash(at(6.85), 3.54, 0.95, 1.42, { bars: 2, head: flat }),
+          ],
+          '#8b8172'
+        )(w, base, h, grade)
+        // Board in yellow and red between the two. Its words cannot be read.
+        k.box(at(5.76), 1.8, 0.02, 0.6, 0.62, 0.03, '#a39a45')
+        k.box(at(5.76), 1.41, 0.02, 0.6, 0.17, 0.03, '#8f4442')
+        pipe(k, w / 2 - 0.08, base, h - 0.4)
+      },
     })
     // Lower return along Felton Street, with a massive stack at the wall.
     range(k, site, {
