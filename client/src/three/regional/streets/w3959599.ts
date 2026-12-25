@@ -379,10 +379,9 @@ export default {
             ridge: 7.7,
             depth: 12.65,
             door: 3.4,
-            paint: '#40699c',
             lower: [[0.79, 1.6, 2]],
             add: [
-              { at: [3.7, 6.5, -6.2, 0], wing: { eaves: 2.6, garage: true } },
+              { at: [3.7, 6.5, -6.2, 0], wing: { eaves: 2.6, garage: true, paint: '#40699c' } },
               { at: [4, 6.4, 12.65, 15], wing: 2.5 },
             ],
           },
@@ -617,6 +616,7 @@ export default {
                 wing: {
                   eaves: 2.35,
                   wall: 'gault:#a78e6b',
+                  paint: '#7d827d',
                   walls: {
                     left: {
                       lower: Array.from({ length: 9 }, (_, i): [number, number, number] => [

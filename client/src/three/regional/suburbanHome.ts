@@ -82,6 +82,7 @@ export function openings(plan: HomePlan, block: Block, edge: Edge, inStreet = tr
   const ground = Math.min(windowHead(plan, 0), roofAt - 0.2)
   function add(o: Partial<Hole> & Pick<Hole, 'x' | 'w' | 'low' | 'top'>, least = 0.1) {
     const hole: Hole = { kind: 'window', deep: reveal, lights: 1, ...o }
+    if (hole.kind === 'door' && block.wing?.paint) hole.colour = block.wing.paint
     hole.w = Math.min(hole.w, w - 0.3)
     if (hole.w < 0.35) return
     // Nudge an opening off the corner where the survey is a little short.

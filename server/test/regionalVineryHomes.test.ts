@@ -5,11 +5,11 @@ import { Kit } from '../../client/src/three/kit'
 import { coat } from '../../client/src/three/regional/homeFinish'
 import { planHomes, toWorld, type HomePlan } from '../../client/src/three/regional/homePlan'
 import type { HomeChange } from '../../client/src/three/regional/homeTypes'
-import { doorHead, paintHome } from '../../client/src/three/regional/suburbanHome'
+import { doorHead, openings, paintHome } from '../../client/src/three/regional/suburbanHome'
 
 const vinery = region.roads.find((f) => f.id === 'w47185234')!
 /** The pair at the park end of the terrace 95 to 113, described again. */
-const pair = (change: HomeChange = {}) =>
+const pair = (change: HomeChange = {}, end: HomeChange = {}) =>
   planHomes([
     {
       way: vinery,
@@ -20,7 +20,7 @@ const pair = (change: HomeChange = {}) =>
         ...change,
         homes: [
           ['w430553454', 'L'],
-          ['w133270429', 'R'],
+          ['w133270429', 'R', end],
         ],
       },
     },
@@ -65,4 +65,24 @@ test('A lintel over the door adds one panel and changes nothing else', () => {
     assert.ok([...before].every((f) => after.has(f)))
     assert.ok(added.every((f) => f.startsWith(coat(lintel).tint)))
   }
+})
+
+test('The doors of a wing can have a colour of their own', () => {
+  const add = (paint?: '#b9c6be'): HomeChange => ({
+    add: [{ at: [-3, 0, 1, 7], wing: { eaves: 2.6, paint, walls: { front: { door: 0.5 } } } }],
+  })
+  const doors = (change: HomeChange) => {
+    const [, p] = pair({}, change)
+    const wing = p.wings.find((w) => w.place === 'left')!
+    return wing.edges.flatMap((edge) => openings(p, wing, edge)).filter((o) => o.kind === 'door')
+  }
+  assert.deepEqual(
+    doors(add('#b9c6be')).map((o) => o.colour),
+    ['#b9c6be']
+  )
+  assert.deepEqual(
+    doors(add()).map((o) => o.colour),
+    [undefined]
+  )
+  assert.throws(() => pair({}, add('pale' as never)), /wing paint cannot be pale/)
 })

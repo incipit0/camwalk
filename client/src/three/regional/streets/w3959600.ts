@@ -23,6 +23,7 @@ const east = (front: number, back: number, out = 3): Part => ({
     eaves: 2.2,
     ridge: 4.2,
     roof: 'lean',
+    paint: '#b9c6be',
     walls: { front: { door: 0.7 }, left: { lower: [[0.35, 0.9, 1]] }, rear: { lower: [[0.6, 1.1, 2]] } },
   },
 })
