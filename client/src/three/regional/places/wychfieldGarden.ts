@@ -56,7 +56,11 @@ const ribbon: NonNullable<Place['ribbon']> = (k, f, i, s) => {
     for (const side of [-0.84, 0.78]) strip(k, s, side, side + 0.06, edging, -0.01)
     return
   }
-  if (i) return strip(k, s, -1.8, 1.8, tarmac, -0.009)
+  // The lane ends under the edge of the college drive.
+  if (i) {
+    const y: Vec2 = i > 1 ? [-0.015, -0.015] : [-0.009, -0.015]
+    return strip(k, s, -1.8, 1.8, tarmac, [y, y])
+  }
   eastEdge.slice(1).forEach(([to, r], j) => {
     const [from, l] = eastEdge[j]
     strip(k, s, -1.8, [l, r], tarmac, -0.009, from / s.d, Math.min(1, to / s.d))

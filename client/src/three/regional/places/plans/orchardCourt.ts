@@ -86,7 +86,7 @@ const square = ([x, z]: Vec2, r: number): Quad => [
 
 export default {
   bounds: [-767, -1240, -590, -1103],
-  ways: ['w155165991', 'w155165993', 'w155165996', 'w155166013'],
+  ways: ['w4195888', 'w155165991', 'w155165993', 'w155165996', 'w155166013'],
   trees: [
     // Crowns in the lidar survey of December 2019
     [-662.3, -1189.7, 20, 10],

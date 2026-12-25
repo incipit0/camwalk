@@ -85,6 +85,16 @@ function* surfaces(k: Kit) {
     tarmac
   )
   yield
+  // The footway behind the bend, between the bed, the cycle path and the carriage road
+  const corner: Vec2[] = [
+    [-855.3, -1111.9],
+    [-853.7, -1110.9],
+    [-852.6, -1110.6],
+    [-851.3, -1108.1],
+    [-852, -1107],
+    [-853.3, -1108.2],
+  ]
+  pave(k, corner, -0.026, tarmac)
   // Loose gravel at the sign, and beds on both sides of the path
   pave(k, ring(court, 9.9, 18.5, 12.05, 18.5, 12.05, 14.4, 9.9, 14.4), -0.018, 'aggregate:#9c948a')
   pave(k, ring(court, 6, 14.4, 12.05, 14.4, 12.05, 7.7, 8.4, 7.7, 8.4, 10.6, 6, 10.6), -0.03, soil)
@@ -109,6 +119,13 @@ function* surfaces(k: Kit) {
       ...[-34.1, 16.3, -33.4, 16.4, 5.6, 15.1, 5.7, 10.4, 8.3, 10.4, 8.3, 6.7, 0.4, 6.6, -4.7, 4.2],
       ...[-4.85, -14.4, -7, -15.4, -10.5, -14.5, -16, -1.2, -32.8, -0.3, -32.8, -5.3, -37.4, -4.6, -36.5, 12.4]
     ),
+    -0.014,
+    gravel
+  )
+  // Its lane runs on to the doors in the corner of the yard.
+  pave(
+    k,
+    ring(court, -10.5, -14.5, -7, -15.4, -4.85, -14.4, -0.1, -14.4, -0.1, -18.9, -10.4, -19.2),
     -0.014,
     gravel
   )
@@ -461,9 +478,12 @@ const place: Place = {
       case 'w112374515':
         return wide(0.9, sandstone, -0.016)
       case 'w100307856':
-        return wide(1.3, 'aggregate:#b3a48c', -0.018)
+        // It starts behind the footway.
+        return wide(1.3, 'aggregate:#b3a48c', -0.018, i ? 0 : 5.4)
       case 'w112374505':
-        return wide(1.6, buff, -0.014, i ? 0 : 0.6)
+        // The carriage road lies over its first metres.
+        if (!i) strip(k, s, -1.6, 1.6, buff, -0.027, 0.6 / s.d, 4.3 / s.d)
+        return wide(1.6, buff, -0.014, i ? 0 : 4)
       case 'w100307860':
       case 'w100307862':
       case 'w1532421679':

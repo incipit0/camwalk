@@ -30,9 +30,10 @@ const concrete = 'aggregate:#f6e6c4',
   steel = 'metal:#33383b'
 const turf = ['grass:#7c9f4c', 'grass:#678b41']
 
-const ribbon: NonNullable<Place['ribbon']> = (k, f, _i, s) => {
-  // The steps belong to the building. Their path starts at the foot.
-  const end = f.id === 'w165746372' ? 0.3 : 1
+const ribbon: NonNullable<Place['ribbon']> = (k, f, i, s) => {
+  // The steps belong to the building. Their path starts at the foot. The path
+  // past the gables stops at the edge of the drive.
+  const end = f.id === 'w165746372' ? 0.3 : f.id === 'w4938295' && i === f.points.length - 2 ? 1 - 1.8 / s.d : 1
   strip(k, s, -0.75, 0.75, concrete, -0.012, 0, end)
   for (const side of [-0.8, 0.75]) strip(k, s, side, side + 0.05, 'aggregate:#d8c9ab', -0.01, 0, end)
   const n = Math.max(1, Math.round((s.d * end) / 0.6)),
@@ -487,6 +488,9 @@ const place: Place = {
   *paint(k) {
     // Tarmac between the raised footway and the hedge
     for (let s = -23; s < 70; s += 9.4) patch(k, s, s + 9.4, 4.25, 5.95, -0.012, tarmac)
+    // On to the mouth of the car park, and round the mouth of the drive to Greenhouse Court
+    patch(k, -25.44, -23, 4.25, 7.9, -0.012, tarmac)
+    pave(k, [at(71, 4.25), at(77.4, 4.25), at(76, 6.6), at(72.1, 6.6), at(71, 5.95)], -0.027, 'asphalt:#c6c1b7')
     yield
     for (const [name, line, depth, height] of plan.walls) {
       if (name.startsWith('beech'))

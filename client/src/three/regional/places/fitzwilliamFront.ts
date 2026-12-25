@@ -46,7 +46,67 @@ const ground = -0.012 // Tarmac, above the mapped footway and below the road.
 const stand = (k: Kit, [x, z]: Vec2, yaw: number, paint: () => void) =>
   terrain(k, () => k.at(x, 0, z, yaw, paint))
 
+/** Metres south-east along Huntingdon Road from the end of the drive, where it bends, then towards the college. */
+const exit = (s: number, o: number): Vec2 => {
+  const [x, z] = s < 0 ? [0.7573, 0.6531] : [0.7426, 0.6698]
+  return [-789.6 + x * s - z * o, -1385.2 + z * s + x * o]
+}
+/**
+ * Where the drive crosses the lowered pavement, from the kerb inwards. It leans
+ * along the road by `lean` per metre and curves out by `flare` on each side.
+ */
+const mouth = (at: typeof road, s: number, lean: number, flare: number) => {
+  const side = (hand: number) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const a = (i * Math.PI) / 10,
+        o = 5.97 - 2 * Math.cos(a)
+      return at(s + lean * o + hand * (1.84 + flare * (1 - Math.sin(a))), o)
+    })
+  return [...side(-1), ...side(1).reverse()]
+}
+
 function* surfaces(k: Kit) {
+  // The map leaves bare ground between its lawns and the drive and cycle yard.
+  for (const lawn of [
+    [
+      [-800.8, -1381.2],
+      [-796.1, -1377.1],
+      [-806.8, -1359.4],
+      [-809, -1352.8],
+      [-809, -1346.8],
+      [-810.6, -1347.6],
+      [-817, -1350.1],
+    ],
+    [
+      [-792.1, -1373.6],
+      [-796.7, -1368.5],
+      [-802.1, -1359.4],
+      [-804.1, -1354.2],
+      [-804.1, -1345.9],
+      [-800.2, -1339],
+      [-792.3, -1332.3],
+      [-790.1, -1330.2],
+      [-803.7, -1340.6],
+      [-805, -1343.4],
+      [-806, -1347.2],
+      [-805.9, -1352.3],
+      [-804.2, -1357.8],
+      [-793.4, -1374.7],
+    ],
+    [
+      [-693.2, -1287.4],
+      [-720, -1237.7],
+      [-721.2, -1238.4],
+      [-704.2, -1269],
+      [-704.6, -1280.1],
+      [-705.3, -1280],
+      [-699.3, -1289.1],
+      [-698.2, -1291.3],
+    ],
+  ] as Vec2[][]) {
+    pave(k, lawn, -0.046, 'grass:#78a556')
+    yield
+  }
   // One sheet of tarmac from the college wall to the far side of the car park
   const apron: Vec2[] = [
     [16.2, 17.05],
@@ -70,9 +130,8 @@ function* surfaces(k: Kit) {
     tarmac
   )
   yield
-  // Both mouths widen towards the road.
-  pave(k, [road(80.7, 3.98), road(89.2, 3.98), road(87.1, 6.6), road(82.9, 6.6)], ground, tarmac)
-  pave(k, [road(-38.2, 3.98), road(-29.2, 3.98), road(-30, 7), road(-34.6, 7)], ground, tarmac)
+  pave(k, mouth(road, 84.8, 0.0515, 1), ground, tarmac)
+  pave(k, mouth(exit, 0, 0.259, 1.7), ground, tarmac)
   yield
   pave(
     k,
@@ -517,8 +576,8 @@ const place: Place = {
   },
   ribbon(k, f, index, section) {
     if (f.id === 'w4195889') {
-      // The carriageway of Huntingdon Road covers both ends of the drive.
-      strip(k, section, -1.8, 1.8, tarmac, ground, index ? 0 : 4 / section.d, index === 11 ? 0.56 : 1)
+      // Each end widens where it meets Huntingdon Road.
+      strip(k, section, -1.8, 1.8, tarmac, ground, index ? 0 : 5.5 / section.d, index === 11 ? 0.46 : 1)
     } else if (f.id === 'w1532421695')
       strip(k, section, -1.45, 1.45, blocks, -0.016, 0, index ? 1 - 4.05 / section.d : 1)
     else if (f.id === 'w1240760095' && index)

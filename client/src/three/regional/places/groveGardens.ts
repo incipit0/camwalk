@@ -654,7 +654,7 @@ const place: Place = {
     const lot = (s: number, S: number, o: number, O: number) =>
       pave(k, [park(s, o), park(S, o), park(S, O), park(s, O)], -0.022, tar)
     lot(7, 30.4, 1.7, 8.9)
-    lot(8, 30.4, 10.35, 16.5)
+    lot(8, 30.4, 10.35, 17.2)
     lot(6, 23.4, 19.9, 26.9)
     yield
     terrain(k, () => {

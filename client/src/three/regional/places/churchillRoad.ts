@@ -179,7 +179,9 @@ const bend: Vec2 = [near(-1075, -1110), near(-1150, -1146)],
   glass: Vec2 = [near(-1090, -1113.5), near(-1146.5, -1144)],
   lawn: Vec2 = [near(-1054.5, -1102), near(-1171.5, -1155)],
   green: Vec2 = [near(-1056.6, -1103), near(-1086.5, -1112.5)],
-  bays: Vec2 = [glass[1], near(-1257, -1192)]
+  bays: Vec2 = [glass[1], near(-1257, -1192)],
+  // Mown lawns of the map lie behind the footway from here to the Music Centre.
+  courts: Vec2 = [near(-1000.3, -1078.8), glass[0]]
 const within = (s: number, [a, b]: Vec2) => s > a && s < b
 const cuts = [
   start,
@@ -191,6 +193,7 @@ const cuts = [
   ...lawn,
   ...green,
   ...bays,
+  ...courts,
   ...drives.flatMap(({ s, w, flare }) => [s - w - flare, s + w + flare]),
   ...dropped.flatMap(([, s]) => [s - 1.1, s + 1.1]),
 ]
@@ -279,7 +282,8 @@ function junction(k: Kit) {
         at(start + 0.1, side * (side < 0 ? outer : 3.5)),
       ],
       0.004,
-      walk
+      // The north corner carries on the footway of Storey's Way.
+      side < 0 ? walk : 'asphalt:#a19b93'
     )
     // Double yellow lines run round both corners.
     for (const inset of [0.28, 0.44])
@@ -416,15 +420,12 @@ function carriageway(k: Kit, index: number) {
       const college = side < 0 && within(s, green),
         flat = college || within(s, side < 0 ? bays : lawn)
       if (side > 0 && low) continue
-      lay(
-        k,
-        road,
-        i,
-        by(side, from),
-        by(side, from + (flat ? 0.4 : 1)),
-        college ? lawnTint : flat ? mown : wild,
-        [0.004, flat ? -0.028 : -0.106]
-      )
+      const lawned = college || (side < 0 && within(s, courts)) || s > bays[1],
+        tint = lawned ? lawnTint : flat ? mown : wild,
+        [far, foot] = flat ? [from + 0.4, -0.028] : [2.9, -0.05]
+      lay(k, road, i, by(side, from), by(side, far), tint, [0.004, foot])
+      // Feet reach 1.5 m past the mapped edge. The bare ground lies 5 cm lower.
+      if (!flat) lay(k, road, i, by(side, far), by(side, far + 1), tint, [foot, -0.106])
     }
   })
   const here = (s: number) => segment(s) === index
@@ -716,8 +717,8 @@ const place: Place = {
       yield
     }
     // The lawn runs on to the footway, and round the bend with it.
-    const foot = Array.from({ length: 9 }, (_, i) =>
-      at(green[1] + ((green[0] - green[1]) * i) / 8, -outer - 0.3)
+    const foot = Array.from({ length: 8 }, (_, i) =>
+      at(green[1] + ((green[0] - green[1]) * i) / 7, -outer - 0.3)
     )
     pave(k, [...lawnEdge, ...foot], -0.036, lawnTint)
     yield* carPark(k)

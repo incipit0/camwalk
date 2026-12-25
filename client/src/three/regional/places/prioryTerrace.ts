@@ -44,7 +44,8 @@ const red = 'asphalt:#a5665c',
 /** Paint lies above the road, which is 9 mm below the ground. */
 const lane = -0.003,
   line = 0.003
-const [first, last] = [-10, 118]
+/** The lanes run on past the last station into those of newHallForecourt. The verge starts at the college exit. */
+const [first, last, verge] = [-10, 118, -29.7]
 
 const way = region.roads.find((f) => f.id === 'w128541167')!
 // Stations run from Westfield Road, at the start of the fourth segment.
@@ -73,9 +74,8 @@ function* carriageway(k: Kit) {
     terrain(k, () => {
       const kerb = side * 3.97,
         edge = side * 2.5
-      band(k, first + 5, last - 5, edge, kerb, red, lane)
+      band(k, first + 5, last, edge, kerb, red, lane)
       band(k, first, first + 5, [side * 3.9, edge], kerb, red, lane)
-      band(k, last - 5, last, [edge, side * 3.9], kerb, red, lane)
     })
     yield
     // The line breaks across side roads and the college drive.
@@ -89,7 +89,7 @@ function* carriageway(k: Kit) {
     terrain(k, () => {
       const mark = (s: number, S: number) => band(k, s, S, side * 2.45, side * 2.56, white, line)
       let from = first + 5
-      for (const [a, b] of [...mouths, [last - 5, last]]) {
+      for (const [a, b] of [...mouths, [last, last]]) {
         if (a > from) mark(from, a)
         if (b < last) for (let s = a + 0.5; s < b - 0.6; s += 2) mark(s, s + 1)
         from = b
@@ -178,7 +178,7 @@ function* edges(k: Kit) {
     for (const [a, b, c, d] of quads) {
       const s = station(a),
         S = station(d)
-      const t = Math.max(0, (first - s) / (S - s)),
+      const t = Math.max(0, (verge - s) / (S - s)),
         u = Math.min(1, (last - s) / (S - s))
       if (u - t < 0.001) continue
       const lift = (p: P): P => [p[0], p[1] + 0.006, p[2]]
@@ -187,9 +187,17 @@ function* edges(k: Kit) {
         q = lift(mix(b, c, t)),
         r = lift(mix(b, c, u)),
         v = lift(mix(mix(a, d, u), mix(b, c, u), kerb))
+      // A short bank hides the raw back of the strip.
+      const foot = (p: P, q: P): P => {
+        const size = 0.35 / Math.hypot(q[0] - p[0], q[2] - p[2])
+        return [q[0] + (q[0] - p[0]) * size, -0.034, q[2] + (q[2] - p[2]) * size]
+      }
+      const [e, f] = [foot(p, q), foot(v, r)]
       terrain(k, () => {
         k.tri(p, q, r, turf)
         k.tri(p, r, v, turf)
+        k.tri(q, e, f, turf)
+        k.tri(q, f, r, turf)
       })
       yield
     }
@@ -197,7 +205,7 @@ function* edges(k: Kit) {
   // The strip drops to the road at each junction. Grass covers the level parts too.
   terrain(k, () => {
     for (const [s, S] of [
-      [first, 82],
+      [verge, 82],
       [88, last],
     ])
       band(k, s, S, 4.19, 5.9, turf, -0.028)

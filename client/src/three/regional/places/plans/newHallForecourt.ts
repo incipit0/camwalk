@@ -162,7 +162,7 @@ const ring = Array.from({ length: 8 }, (_, i): Vec2 => {
 })
 
 export default {
-  bounds: [-676, -1287, -524, -1109],
+  bounds: [-679, -1289, -524, -1109],
   homes: ['w155165972', 'w368669961'],
   ways: [
     'w155165998',

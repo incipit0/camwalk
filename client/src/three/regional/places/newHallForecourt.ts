@@ -74,8 +74,8 @@ const parts = [
     way === east ? 0 : -way.points.slice(i + 1).reduce((d, p, j) => d + length(way.points[i + j], p), 0)
   return { way, i, section: roadSection(way, i), start }
 })
-/** The lanes run on to those of Nos 80 to 68. The verge stops at the lodge drive. */
-const [first, last, lawn] = [-132.5, 53, -62]
+/** The lanes run on from those of Nos 80 to 68. The verge stops at the lodge drive. */
+const [first, last, lawn] = [-135.56, 53, -62]
 /** Paint between two stations and two offsets, which may change along the road. */
 function band(k: Kit, s: number, S: number, from: number | Vec2, to: number | Vec2, finish: string, y: number) {
   for (const { section, start } of parts) {
@@ -93,8 +93,7 @@ function* carriageway(k: Kit) {
     terrain(k, () => {
       const kerb = side * 3.97,
         edge = side * 2.5
-      band(k, first + 5, last - 5, edge, kerb, red, -0.003)
-      band(k, first, first + 5, [side * 3.9, edge], kerb, red, -0.003)
+      band(k, first, last - 5, edge, kerb, red, -0.003)
       band(k, last - 5, last, [edge, side * 3.9], kerb, red, -0.003)
     })
     yield
@@ -102,7 +101,7 @@ function* carriageway(k: Kit) {
       const mark = (s: number, S: number) => band(k, s, S, side * 2.45, side * 2.56, line, 0.003)
       // Broken at the two drives, and at Benson Street across the road
       const mouths: Vec2[] = [side < 0 ? [-75, -62] : [-102, -90], [29, 38.6]]
-      let from = first + 5
+      let from = first
       for (const [a, b] of mouths) {
         mark(from, a)
         for (let s = a + 0.6; s < b - 0.6; s += 2) mark(s, s + 1)
@@ -111,7 +110,7 @@ function* carriageway(k: Kit) {
       mark(from, last - 5)
     })
     yield
-    for (const s of [-38, 12]) {
+    for (const s of [-84, -38, 12]) {
       const [x, z] = road(s, side * 3.25),
         [a, b] = [road(s, 0), road(s + 1, 0)]
       terrain(k, () => cycle(k, x, z, Math.atan2(side * (a[0] - b[0]), side * (a[1] - b[1]))))
@@ -125,7 +124,11 @@ function* carriageway(k: Kit) {
  * from way 1292710970 on OpenStreetMap, and the bays along it are estimated.
  */
 function* parking(k: Kit) {
-  terrain(k, () => band(k, -50, 40, -5.8, -10.95, 'asphalt:#9b968e', -0.036))
+  // It runs under the edge of the mapped footway, which comes nearer at the south-east end.
+  terrain(k, () => {
+    band(k, -50, 30, -5.8, -11.5, 'asphalt:#9b968e', -0.036)
+    band(k, 30, 40, -5.8, [-11.5, -10.7], 'asphalt:#9b968e', -0.036)
+  })
   yield
   terrain(k, () => band(k, -49, 39, -8, -10.2, 'setts:#b3b4b6', -0.03))
   yield

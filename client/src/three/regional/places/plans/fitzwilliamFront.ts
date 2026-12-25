@@ -104,7 +104,7 @@ const car = (bay: number): Quad => {
 }
 
 export default {
-  bounds: [-809, -1386, -689, -1242],
+  bounds: [-818, -1386, -689, -1236],
   homes: ['w155187232'],
   ways: [
     'w4195889',

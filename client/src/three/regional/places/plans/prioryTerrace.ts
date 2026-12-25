@@ -54,7 +54,7 @@ const block = (s: number, o: number, w: number, d: number): Quad => [
 ]
 
 export default {
-  bounds: [-777, -1373, -671, -1278],
+  bounds: [-792, -1381, -671, -1278],
   homes: ['w158289155'],
   walls: [
     ...frontWalls.map((line, i): [string, Vec2[], number, number] => ['front-' + i, line, 0.23, 0.75]),

@@ -6,6 +6,7 @@ import { bush, type Leaves } from '../margaretPlants'
 import { brick, concrete, felt, weathered } from '../newHallRanges'
 import type { Place } from '../placePainters'
 import { along, alongParts, gardenWall, pave, type P3 } from '../placeParts'
+import { strip } from '../ruralParts'
 import { level, quad } from '../wychfieldParts'
 import {
   bins,
@@ -190,8 +191,8 @@ function* yards(k: Kit) {
   pave(
     k,
     [
-      [-678, -1235.5],
-      [-688.4, -1216.2],
+      [-676.6, -1234.9],
+      [-687.2, -1215.3],
       [-683.1, -1213],
       [-690.6, -1199.3],
       [-712, -1210.9],
@@ -369,6 +370,11 @@ const place: Place = {
     yield* yards(k)
     yield* tennisCourts(k)
     yield* grounds(k)
+  },
+  ribbon(k, f, i, s) {
+    // The lodge drive is one surface with the upper yard, up to the kerb of
+    // Huntingdon Road. The other ways are outlines of the yards.
+    if (f.id === 'w4195888') strip(k, s, -1.8, 1.8, tarmac, -0.012, i ? 0 : 3.97 / s.d)
   },
 }
 export default place

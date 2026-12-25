@@ -34,12 +34,14 @@ const gravel = 'aggregate:#cdb184',
   earth = 'aggregate:#75664f',
   yellow = 'marking:#d8b750',
   white = 'marking:#e1dfd4',
-  mown = 'grass:#7d9c52'
+  mown = 'grass:#7d9c52',
+  // As along Churchill Road
+  kerb = 'aggregate:#c2c3c0'
 
 /** Asphalt over the flags, 6 mm higher, and a short bank down to the ground behind them. */
 function* footways(k: Kit) {
   const low = (p: P3) => p[1] < -0.036
-  // Side roads cross the line of the footway here and keep their own surface.
+  // Side roads cross the line of the footway here and lie over it.
   const mouths: [x: number, z: number, side: number][] = [
     [-855.3, -1104.2, 1],
     [-881.3, -1026.1, -1],
@@ -51,12 +53,11 @@ function* footways(k: Kit) {
       terrain(k, () =>
         raisedFootway(street, i, side, roadSection(street, i), {
           tri(a, b, c, finish, uv) {
-            const flush = low(a) && low(b) && low(c)
-            if (flush && open(a) && open(b)) return
-            if (finish.startsWith('pavement'))
-              upward(k, lift(a, 0.006), lift(b, 0.006), lift(c, 0.006), walk, uv)
-            // Dropped kerb across a drive
-            else if (flush) upward(k, lift(a, 0.01), lift(b, 0.01), lift(c, 0.01), 'stone:#928d84')
+            const flush = low(a) && low(b) && low(c),
+              flags = finish.startsWith('pavement')
+            // Under the side road, which lies at -0.021
+            const by = flush && open(a) && open(b) ? -0.009 : flags || !flush ? 0.006 : 0.01
+            upward(k, lift(a, by), lift(b, by), lift(c, by), flags ? walk : kerb, flags ? uv : undefined)
           },
           groundWall(a, _p, _q, b) {
             if (low(a) && low(b)) return
@@ -78,6 +79,28 @@ function* footways(k: Kit) {
     }
 }
 
+/** Close the edge of the road above the low footway at both mouths. */
+function lips(k: Kit) {
+  terrain(k, () => {
+    for (const [i, side] of [
+      [4, -1],
+      [5, 1],
+      [6, 1],
+    ]) {
+      const s = roadSection(street, i),
+        end = Math.min(1, 9 / s.d),
+        ring = [
+          [0, -0.0095],
+          [0, -0.04],
+          [end, -0.04],
+          [end, -0.0095],
+        ].map(([t, y]) => s.point(t, side * s.half, y))
+      if (side < 0) ring.reverse()
+      k.groundWall(ring[0], ring[1], ring[2], ring[3], 'asphalt:#8f8b85')
+    }
+  })
+}
+
 function* markings(k: Kit) {
   const y = -0.003
   for (let i = 4; i < 14; i++) {
@@ -90,7 +113,9 @@ function* markings(k: Kit) {
           strip(k, s, side * (s.half - inset - 0.025), side * (s.half - inset + 0.025), yellow, y, from, to)
       }
       if (i > 4 && i < 9) return
-      for (let t = 3; t < s.d - 2; t += 6) strip(k, s, -0.05, 0.05, white, y, t / s.d, (t + 2) / s.d)
+      // The hatching runs 10 m into the first of these stretches.
+      for (let t = i === 9 ? 15 : 3; t < s.d - 2; t += 6)
+        strip(k, s, -0.05, 0.05, white, y, t / s.d, (t + 2) / s.d)
     })
     yield
   }
@@ -448,6 +473,7 @@ const bushes: [s: number, q: number, size: number, tint?: string][] = [
 const place: Place = {
   *paint(k) {
     yield* footways(k)
+    lips(k)
     yield* markings(k)
     yield* grounds(k)
     yield* boundaries(k)
@@ -462,9 +488,12 @@ const place: Place = {
     ] as const)
       shrub(k, x, z, size, tint)
   },
-  ribbon(k, f, _i, s) {
+  ribbon(k, f, i, s) {
     const finish = f.id === 'w148247971' ? dark : f.id === 'w155187237' ? buff : gravel
-    strip(k, s, -s.half, s.half, finish, -0.021)
+    // The path to No. 57 starts in the middle of the carriage road, so that part lies under it.
+    const under = f.id === 'w155187237' && !i ? 3 / s.d : 0
+    if (under) strip(k, s, -s.half, s.half, finish, -0.027, 0, under * 1.1)
+    strip(k, s, -s.half, s.half, finish, -0.021, under)
   },
   homes: houses,
 }
