@@ -205,6 +205,58 @@ export const kitchenRamp = {
 export const flatsHedge = { a: [2358.1, 1641.4] as Vec2, b: [2356.3, 1649.2] as Vec2, h: 1.3, deep: 2.6 }
 guard('w173044313-hedge', flatsHedge.a, flatsHedge.b, flatsHedge.deep, flatsHedge.h)
 
+/** Another one between the kitchen side and the garages, with one round back. */
+export const garageHedge = { at: [2380.1, 1636.4] as Vec2, long: 4.2, deep: 1.7, h: 1.55, turn: 0.24 }
+{
+  const {
+    at: [x, z],
+    long,
+    deep,
+    h,
+    turn,
+  } = garageHedge
+  const [u, v] = [(Math.cos(turn) * long) / 2, (Math.sin(turn) * long) / 2]
+  guard('w173044313-hedge-2', [x - u, z - v], [x + u, z + v], deep - 0.1, h)
+}
+
+/**
+ * Tarmac in front of the two rows of garages, as convex pieces. The council's site plan has the
+ * court of the south row with its lane to the archway under 301 and 309. The model lacks that
+ * archway. No plan covers the north row. Its court is an estimate and its way in is unknown.
+ */
+export const courts: { north: Vec2[][]; south: Vec2[][] } = {
+  north: [
+    [
+      [2381.2, 1641.8],
+      [2395, 1645.2],
+      [2393.6, 1651],
+      [2379.8, 1647.6],
+    ],
+  ],
+  south: [
+    [
+      [2339.6, 1834.8],
+      [2342.5, 1826.3],
+      [2360, 1826.4],
+      [2357.7, 1837.1],
+      [2352.9, 1837.8],
+    ],
+    [
+      [2346.6, 1826.4],
+      [2348, 1821.2],
+      [2349.9, 1817.1],
+      [2361.6, 1819.6],
+      [2360, 1826.4],
+    ],
+    [
+      [2329.4, 1816.4],
+      [2329.4, 1813.1],
+      [2349.9, 1817.1],
+      [2348, 1821.2],
+    ],
+  ],
+}
+
 /** Slatted screen at the corner of the flats on the bend, past the rear end of the gable. */
 export const screen = { from: 0.02, to: 0.46, back: 0.06, height: 1.7 }
 export const screenBlock = { id: 'w173044319', edge: 12, flight: -1 as const }

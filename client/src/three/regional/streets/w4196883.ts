@@ -1,3 +1,4 @@
+import { boards, gardenEnd } from '../gardenEnd'
 import type { StreetStudy } from '../streetStudies'
 
 // Perne Avenue between Perne Road and the bend towards Radegund Road.
@@ -30,8 +31,17 @@ import type { StreetStudy } from '../streetStudies'
 // their heights and their places along the road. Three marked with an E stand
 // for those the survey missed. The gaps follow the drawn paths and drives. The width of the footway is the one of Langham Road next door.
 //
+// The rear gardens of the south side end at the open ground beside the hall. A
+// photograph of 2014 has mossy boards with ivy over them behind the building
+// there, and one of 2024 a new orange-brown fence further west. The line follows
+// low traces in the survey. The other boards along it are estimates.
+// https://www.geograph.org.uk/photo/3858537
+// https://www.geograph.org.uk/photo/7729869
+//
 // Cars stand on both sides in the photographs. Their places here are estimates,
 // clear of the drives.
+const mossy = boards('#79755c'),
+  tawny = boards('#9c623e', 2)
 export default {
   tarmac: true,
   footway: 2.5,
@@ -318,6 +328,7 @@ export default {
           'w172922023',
           'L',
           {
+            fences: gardenEnd([-1.2, 36.8], [6.6, 36.8]),
             rear: { eaves: 2.4, ridge: 3.5, walls: { left: {}, rear: { lower: [[0.3, 1.8, 3]] } } },
             add: [{ at: [0.05, 2.8, 7.2, 9.47], wing: [5.1, 6.1, 'hip'] }],
           },
@@ -326,6 +337,7 @@ export default {
           'w172791851',
           'R',
           {
+            fences: gardenEnd([-0.1, 35.8], [7.3, 35.9]),
             rear: { eaves: 2.7, ridge: 3.5, walls: { right: {}, rear: { lower: [[0.76, 1.5, 2]] } } },
             add: [{ at: [3, 6.03, 7.2, 9.1], wing: [5.1, 6.1, 'hip'] }],
           },
@@ -334,6 +346,7 @@ export default {
           'w172922020',
           'L',
           {
+            fences: gardenEnd([-2, 35.6], [6.2, 35.8]),
             upper: 'render:#e8e2cf',
             rear: { eaves: 2.6, ridge: 3.5, walls: { left: {}, rear: { lower: [[0.28, 1.6, 2]] } } },
             add: [{ at: [0, 2.8, 7.2, 9.1], wing: [5.1, 6.1, 'hip'] }],
@@ -343,6 +356,7 @@ export default {
           'w172791771',
           'R',
           {
+            fences: gardenEnd([-0.2, 36.2], [8, 36.2]),
             edge: 3,
             depth: 7.6,
             upper: 'render:#eae7dc',
@@ -356,15 +370,28 @@ export default {
             ],
           },
         ],
-        ['w172922017', 'L', { depth: 7.6, rear: 3 }],
-        ['w172791788', 'R', { depth: 7.8, add: [{ at: [0.2, 5, 7.75, 9.3], wing: [1.9, 2.6] }] }],
-        ['w172922012', 'L', { depth: 7.8, upper: 'render:#ebe8dd' }],
+        ['w172922017', 'L', { fences: gardenEnd([-2.4, 36.3], [6.4, 36.2]), depth: 7.6, rear: 3 }],
+        [
+          'w172791788',
+          'R',
+          {
+            fences: gardenEnd([0.3, 37.6], [8.2, 37.5]),
+            depth: 7.8,
+            add: [{ at: [0.2, 5, 7.75, 9.3], wing: [1.9, 2.6] }],
+          },
+        ],
+        [
+          'w172922012',
+          'L',
+          { fences: gardenEnd([-1.5, 37.6], [5.5, 37.6]), depth: 7.8, upper: 'render:#ebe8dd' },
+        ],
         // Cream pair with a hedge between the drives, 2023. The left-hand loft
         // is built up to a gable.
         [
           'w172791846',
           'R',
           {
+            fences: gardenEnd([-0.3, 37.2], [7.3, 37.4]),
             depth: 7.5,
             upper: 'render:#dccfa9',
             gutter: '#3a3836',
@@ -377,6 +404,7 @@ export default {
           'w172922011',
           'L',
           {
+            fences: gardenEnd([-3.1, 37.3], [2.8, 37.2], [5.6, 37.2]),
             depth: 7.5,
             roof: 'gable',
             loft: ['box', 'light'],
@@ -394,6 +422,7 @@ export default {
           'w172791720',
           'R',
           {
+            fences: gardenEnd([0, 37.7], [8.8, 37.2]),
             cover: 'plain:#955744',
             crest: '#9a5a48',
             upper: 'render:#e2dabd',
@@ -407,6 +436,7 @@ export default {
           'w172922010',
           'L',
           {
+            fences: tawny([-4.5, 38.4], [6.3, 37.7]),
             cover: 'plain:#955744',
             crest: '#9a5a48',
             upper: 'render:#e2dabd',
@@ -421,6 +451,7 @@ export default {
           'w172791782',
           'R',
           {
+            fences: gardenEnd([0.1, 40], [10.3, 38]),
             bay: { apron: 'tile:#77493f' },
             gutter: '#3a3836',
             porch: 'lean',
@@ -448,6 +479,7 @@ export default {
           'w172922007',
           'L',
           {
+            fences: [...mossy([-0.7, 41.3], [6.5, 40]), ['hedge', [-0.6, 40.9], [6.4, 39.6], 2]],
             upper: 'render:#b06459',
             bay: { apron: 'tile:#6f453c' },
             gutter: '#3a3836',
@@ -472,11 +504,44 @@ export default {
       gutter: '#3a3836',
       stackWall: 'gault:#8d7755',
       homes: [
-        ['w172791823', 'L', { edge: [1, 3], garden: 'hedge', drive: 'side' }],
-        ['w172922003', 'R', { edge: [1, 3], garden: 'hedge', drive: 'side' }],
+        [
+          'w172791823',
+          'L',
+          { fences: mossy([0.1, 40.6], [7, 39.5]), edge: [1, 3], garden: 'hedge', drive: 'side' },
+        ],
+        [
+          'w172922003',
+          'R',
+          {
+            fences: [...mossy([-1.2, 41.4], [1.2, 41.3], [6.1, 40.6]), ['hedge', [-1.2, 41], [6, 40.2], 2]],
+            edge: [1, 3],
+            garden: 'hedge',
+            drive: 'side',
+          },
+        ],
         // The survey shows no stack on this pair.
-        ['w172791802', 'L', { edge: [1, 3], garden: 'wall', drive: 'side', stack: 'none' }],
-        ['w172922002', 'R', { edge: [1, 3], garden: 'wall', drive: 'side', stack: 'none' }],
+        [
+          'w172791802',
+          'L',
+          {
+            fences: gardenEnd([-0.4, 41.9], [0.9, 41.7], [7.8, 41.4]),
+            edge: [1, 3],
+            garden: 'wall',
+            drive: 'side',
+            stack: 'none',
+          },
+        ],
+        [
+          'w172922002',
+          'R',
+          {
+            fences: gardenEnd([-1.7, 43.3], [7.2, 41.9]),
+            edge: [1, 3],
+            garden: 'wall',
+            drive: 'side',
+            stack: 'none',
+          },
+        ],
       ],
     },
   ],

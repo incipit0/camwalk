@@ -1,3 +1,4 @@
+import { gardenEnd } from '../gardenEnd'
 import type { HomeChange } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
@@ -25,8 +26,11 @@ import type { StreetStudy } from '../streetStudies'
 // the garages and the line of the garden walls, 9.7 to 10.1 m from the middle of
 // the road. They stand at 9.5 m here.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
-// Hedges stand where the survey found them. Render, new tiles on the converted
-// roofs, doors, paving and the other garden edges are estimates.
+// The rear gardens end at the edge of the council's land on that plan, some 40 m
+// behind the fronts. The survey carries this line on behind the pub. That boards
+// stand there is an estimate.
+// Hedges stand where the survey found them. The finish of the bays from 33 to 1, render,
+// new tiles on the converted roofs, doors, paving and the other garden edges are estimates.
 const white = 'render:#dedfdd'
 const tiles = 'concrete:#514b48'
 // The garden walls stand behind a strip of grass. Paths, drives and open
@@ -62,6 +66,7 @@ export default {
           'w172791736',
           'R',
           {
+            fences: gardenEnd([0.3, 39], [14.3, 39]),
             depth: 8.1,
             ridge: 8.2,
             roof: 'gable',
@@ -107,6 +112,12 @@ export default {
           'w172920327',
           'L',
           {
+            fences: [
+              ...gardenEnd([-2.1, 39], [5.8, 39]),
+              // The same line behind the pub, with a hedge from there to the footpath.
+              ...gardenEnd([19.7, 39.2], [40.6, 42.3], [53.6, 43.8]),
+              ['hedge', [54, 43.8], [69.1, 45.2], 1.9],
+            ],
             depth: 8.1,
             ridge: 8.2,
             trim: '#33302e',
@@ -120,6 +131,7 @@ export default {
           'w172791790',
           'R',
           {
+            fences: gardenEnd([0, 39.1], [8.2, 38.9]),
             depth: 7.7,
             ridge: 8,
             garden: 'open',
@@ -128,12 +140,23 @@ export default {
             screen: true,
           },
         ],
-        ['w172920326', 'L', { depth: 7.7, ridge: 8, garden: 'wall', paving: 'gravel' }],
+        [
+          'w172920326',
+          'L',
+          {
+            fences: gardenEnd([-1.6, 39.2], [5.7, 39.1]),
+            depth: 7.7,
+            ridge: 8,
+            garden: 'wall',
+            paving: 'gravel',
+          },
+        ],
         // 37 and 35. The survey has bays here but no gables.
         [
           'w172791712',
           'R',
           {
+            fences: gardenEnd([-0.1, 39.7], [8.2, 39.7]),
             depth: 8,
             ridge: 8.3,
             bay: { top: 'flat', apron: 'tile:#8d4f3b' },
@@ -147,6 +170,7 @@ export default {
           'w172920325',
           'L',
           {
+            fences: gardenEnd([-2, 39.7], [6.7, 39.7]),
             depth: 8,
             ridge: 8.3,
             bay: { top: 'flat', apron: 'tile:#8d4f3b' },
@@ -156,11 +180,24 @@ export default {
           },
         ],
         // 33 and 31.
-        ['w172791828', 'R', { depth: 7.8, ridge: 8.1, garden: 'wall', drive: 'none' }],
+        [
+          'w172791828',
+          'R',
+          {
+            fences: gardenEnd([0, 39.6], [8.9, 39.4]),
+            bay: { apron: 'tile:#7d4b3d', gable: 'tile:#7d4b3d' },
+            depth: 7.8,
+            ridge: 8.1,
+            garden: 'wall',
+            drive: 'none',
+          },
+        ],
         [
           'w172920324',
           'L',
           {
+            fences: gardenEnd([-1.5, 39.7], [6.6, 39.6]),
+            bay: { apron: 'tile:#7d4b3d', gable: 'tile:#7d4b3d' },
             depth: 7.8,
             ridge: 8.1,
             garden: 'fence',
@@ -175,12 +212,23 @@ export default {
         [
           'w172791716',
           'R',
-          { depth: 12.1, ridge: 8.1, crown: 3.7, garden: 'open', footway: crossing, paving: 'block' },
+          {
+            fences: gardenEnd([0.4, 40.4], [8, 40.1]),
+            upper: 'render:#d8cfb8',
+            depth: 12.1,
+            ridge: 8.1,
+            crown: 3.7,
+            garden: 'open',
+            footway: crossing,
+            paving: 'block',
+          },
         ],
         [
           'w172920323',
           'L',
           {
+            fences: gardenEnd([-1.9, 40.5], [6.4, 40.4]),
+            bay: { apron: 'dash:#b9a988', gable: 'dash:#b9a988' },
             depth: 12.1,
             ridge: 8.1,
             crown: 3.7,
@@ -200,6 +248,7 @@ export default {
           'w172791697',
           'R',
           {
+            fences: gardenEnd([-0.3, 40.4], [4.2, 40.4], [8.3, 40.3]),
             depth: 8.4,
             eaves: 5.5,
             ridge: 8.8,
@@ -221,6 +270,7 @@ export default {
           'w172920322',
           'L',
           {
+            fences: gardenEnd([-1.9, 40.6], [7.1, 40.4]),
             depth: 8.4,
             eaves: 5.5,
             ridge: 8.8,
@@ -242,6 +292,7 @@ export default {
           'w172791693',
           'R',
           {
+            fences: gardenEnd([-0.1, 40.4], [8.2, 40.2]),
             depth: 8,
             eaves: 5,
             ridge: 7.4,
@@ -252,12 +303,27 @@ export default {
             add: [{ at: [0.8, 3.3, 8, 13.3], wing: 2.7 }],
           },
         ],
-        ['w172920321', 'L', { depth: 8, eaves: 5, ridge: 7.4, garden: 'hedge', drive: 'none' }],
+        [
+          'w172920321',
+          'L',
+          {
+            fences: gardenEnd([-1.1, 40.6], [6.7, 40.4]),
+            bay: { apron: 'tile:#86503f' },
+            depth: 8,
+            eaves: 5,
+            ridge: 7.4,
+            garden: 'hedge',
+            drive: 'none',
+          },
+        ],
         // 17 and 15, with another gable and box dormer.
         [
           'w172791725',
           'R',
           {
+            fences: gardenEnd([0.1, 41], [7.1, 41]),
+            bay: { apron: 'tile:#744538' },
+            frame: '#e9e6dc',
             depth: 8.5,
             ridge: 8.6,
             roof: ['hip', 'gable'],
@@ -272,6 +338,8 @@ export default {
           'w172920320',
           'L',
           {
+            fences: gardenEnd([-2.2, 40.9], [5.3, 41]),
+            bay: { apron: 'tile:#744538' },
             depth: 8.5,
             ridge: 8.6,
             roof: ['hip', 'gable'],
@@ -286,6 +354,7 @@ export default {
           'w172791711',
           'R',
           {
+            fences: gardenEnd([0.1, 40.3], [10.3, 39.8]),
             depth: 7.5,
             eaves: 5,
             ridge: 7.6,
@@ -304,6 +373,7 @@ export default {
           'w172920319',
           'L',
           {
+            fences: gardenEnd([-1.7, 40.6], [6.8, 40.3]),
             depth: 7.5,
             eaves: 5,
             ridge: 7.6,
@@ -322,6 +392,7 @@ export default {
           'w172791684',
           'R',
           {
+            fences: gardenEnd([0.1, 40.7], [8, 40.4]),
             depth: 8.6,
             roof: ['hip', 'gable'],
             wall: 'render:#e3e0d6',
@@ -341,6 +412,9 @@ export default {
           'w172920318',
           'L',
           {
+            fences: gardenEnd([-1.3, 41], [7, 40.7]),
+            upper: 'dash:#a8987a',
+            bay: { apron: 'dash:#a8987a' },
             depth: 8.6,
             roof: ['hip', 'gable'],
             rear: [5, 6, 'hip'],
@@ -354,6 +428,8 @@ export default {
           'w172791719',
           'R',
           {
+            fences: gardenEnd([0.1, 41.2], [7.1, 41]),
+            bay: { apron: 'brick:#8c6453' },
             depth: 8.2,
             eaves: 5,
             ridge: 7.4,
@@ -367,7 +443,20 @@ export default {
             ],
           },
         ],
-        ['w172920317', 'L', { depth: 8.2, eaves: 5, ridge: 7.4, rear: 3.1, garden: 'hedge', drive: 'none' }],
+        [
+          'w172920317',
+          'L',
+          {
+            fences: gardenEnd([-1.7, 41.4], [0.2, 41.3], [7.2, 41.2]),
+            bay: { apron: 'render:#cfc6ae' },
+            depth: 8.2,
+            eaves: 5,
+            ridge: 7.4,
+            rear: 3.1,
+            garden: 'hedge',
+            drive: 'none',
+          },
+        ],
       ],
     },
   ],

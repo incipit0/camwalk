@@ -74,14 +74,12 @@ const row = {
   walls: { left: {}, right: {} },
 } satisfies HomeChange & { type: 'estateRow' }
 
-// The garden walls beside the bungalow and No. 295 Cherry Hinton Road.
-const none = {}
-const wall = {
-  eaves: 1.85,
-  wall: 'gault:#b79c78',
-  walls: { front: none, rear: none, left: none, right: none },
-} as const
-const low = { ...wall, eaves: 0.8 } as const
+const panels: Fences[number] = ['fence', [0, 5.21], [2.84, 5.21], 2.12, '#86845f']
+
+// Copings of the walls beside the bungalow and No. 295 Cherry Hinton Road: pale
+// slabs on the tall one and red bricks on edge on the low one.
+const pale = '#b3aa98',
+  brick = '#8c4d3a'
 // The same photograph has cars nose to tail along the west side. Their places
 // are estimates. They leave the garages, paths and side ways free.
 export default {
@@ -287,8 +285,11 @@ export default {
         ],
       ],
     },
-    // Two rows of garages. The side with the doors is an estimate. At the first
-    // one it is the way in from the hall.
+    // Two rows of garages. The council's site plan has the court of the south row on
+    // its north side. The north row turns a blank wall of upright panels to the
+    // footpath, green with algae and with ivy at its west end, in a photograph of
+    // March 2022. So its doors are to the south, which is an estimate.
+    // https://www.geograph.org.uk/photo/7112953
     {
       type: 'garage',
       edge: 1,
@@ -296,7 +297,17 @@ export default {
       trim: '#2b2a29',
       gutter: '#232424',
       homes: [
-        ['w172664151', 'CCCCC', { road: 'w173044331' }],
+        [
+          'w172664151',
+          'CCCCC',
+          {
+            road: 'w173044331',
+            edge: 3,
+            garden: 'open',
+            fences: [panels],
+            each: { 0: { fences: [panels, ['hedge', [-0.05, 5.45], [0.75, 5.45], 2.6]] } },
+          },
+        ],
         ['w172664126', 'CCCCC'],
       ],
     },
@@ -313,7 +324,6 @@ export default {
       wall: 'gault:#b39c79',
       cover: 'concrete:#5f4b40',
       crest: '#5a473d',
-      // Also the coping of the walls.
       trim: '#94604c',
       gutter: '#7c5343',
       overhang: 0.05,
@@ -325,15 +335,16 @@ export default {
       ],
       garden: 'open',
       drive: 'none',
-      add: [
-        { at: [-11.6, 0.2, -8.2, -7.98], wing: wall },
-        { at: [1.4, 8.3, -7.98, -7.76], wing: wall },
+      gardenWall: 'gault:#b79c78',
+      fences: [
+        ['wall', [-11.6, -8.09], [0.2, -8.09], 1.85, pale],
+        ['wall', [1.4, -7.87], [8.2, -7.87], 1.85, pale],
         // Behind and beside No. 295, on either side of its gate.
-        { at: [14.96, 23.9, -7.75, -7.53], wing: wall },
-        { at: [23.9, 36, -7.62, -7.4], wing: low },
+        ['wall', [14.96, -7.64], [23.9, -7.64], 1.85, pale],
+        ['wall', [23.9, -7.51], [35.9, -7.51], 0.8, brick],
         // The same low wall along Cherry Hinton Road, with a gap for the path.
-        { at: [35.78, 36, -7.4, -4.75], wing: low },
-        { at: [35.78, 36, -3.45, 1.1], wing: low },
+        ['wall', [35.89, -7.4], [35.89, -6.35], 0.8, brick],
+        ['wall', [35.89, -5], [35.89, 1.2], 0.8, brick],
       ],
       homes: [['w172664180', 'L']],
     },

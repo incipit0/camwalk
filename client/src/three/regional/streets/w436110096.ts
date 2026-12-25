@@ -1,3 +1,4 @@
+import { gardenEnd } from '../gardenEnd'
 import type { HomeChange } from '../homeTypes'
 import type { StreetStudy } from '../streetStudies'
 
@@ -24,12 +25,15 @@ import type { StreetStudy } from '../streetStudies'
 // Eaves, ridges and extensions are measured in the height survey of 2022. The
 // council's site plan of 2023 has the extensions, garages and garden lines.
 // https://democracy.cambridge.gov.uk/documents/s63539/Rooftop%20Development%20with%20associated%20retrofit%20to%20high%20efficiency%20standards%20report.pdf#page=13
+// The rear gardens end where they do on that plan. The boards there are estimates.
 // Its garden lines stand 8.5 to 9.4 m from the middle of the road. They are
 // about 1.2 m less here, because the mapped fronts stand that much further out.
 //
 // The fronts of 295 to 307 repeat the other two rows. Their doors, paving and
-// garden edges are estimates, like the hoods where no photograph is named.
-// Whether 295 has a second door on its front is unknown; it follows the row.
+// garden edges are estimates, like the hoods where no photograph is named. The
+// door of 295 is at its side, so its front has a small window where the others
+// have theirs. No photograph shows that part. The window and the way in along the
+// end wall are estimates.
 
 // End houses have a narrow window over the door, beside the tall bay.
 const end: HomeChange = {
@@ -83,10 +87,14 @@ export default {
             depth: 8.2,
             footway: 7.7,
             crossing,
-            rear: [5.3, 6.4, 'hip'],
+            rear: [5.4, 6.4, 'hip'],
             each: {
               0: {
                 ...end,
+                doorStyle: 'none',
+                door: -0.75,
+                porch: 'none',
+                lower: [[0.15, 0.6, 1]],
                 paint: '#eceae4',
                 walls: {
                   left: {
@@ -105,7 +113,10 @@ export default {
                 footway: crossing,
                 drive: 'none',
                 // Green gate across the side path.
-                fences: [['fence', [-2.3, 4.55], [0, 4.55], 1.66, '#2f6240']],
+                fences: [
+                  ['fence', [-2.3, 4.55], [0, 4.55], 1.66, '#2f6240'],
+                  ...gardenEnd([0.6, 18.9], [6.4, 19]),
+                ],
                 add: [
                   { at: [3.9, 6.42, 8.2, 11.4], wing: 3 },
                   // Garage at the end of the garden. The walls beside it come with the
@@ -119,12 +130,25 @@ export default {
               1: {
                 ...middle,
                 passage,
+                fences: gardenEnd([0, 19], [6.4, 19.2]),
                 garden: 'hedge',
                 drive: 'none',
                 add: [{ at: [0, 5.8, 8.2, 11.4], wing: 3 }],
               },
-              2: { ...middle, garden: 'wall', drive: 'front', paving: 'gravel' },
-              3: { ...end, garden: 'hedge', drive: 'front', paving: 'block' },
+              2: {
+                ...middle,
+                fences: gardenEnd([0, 19.2], [5.8, 19.3]),
+                garden: 'wall',
+                drive: 'front',
+                paving: 'gravel',
+              },
+              3: {
+                ...end,
+                fences: gardenEnd([-0.6, 19.3], [-0.4, 38], [7.9, 38.2]),
+                garden: 'hedge',
+                drive: 'front',
+                paving: 'block',
+              },
             },
           },
         ],
@@ -142,6 +166,7 @@ export default {
             each: {
               0: {
                 ...end,
+                fences: gardenEnd([-1.9, 38.2], [6.4, 38.1]),
                 main: [-1.35, 6.42],
                 rear: [
                   [1.6, [4.9, 5.9]],
@@ -152,12 +177,27 @@ export default {
                 drive: 'front',
                 paving: 'block',
               },
-              1: { ...middle, passage, loft: ['box'], garden: 'hedge', drive: 'none' },
-              2: { ...middle, garden: 'open', footway: crossing, drive: 'front', paving: 'gravel' },
+              1: {
+                ...middle,
+                fences: gardenEnd([0, 38.1], [6.4, 38]),
+                passage,
+                loft: ['box'],
+                garden: 'hedge',
+                drive: 'none',
+              },
+              2: {
+                ...middle,
+                fences: gardenEnd([0, 38], [6.4, 38]),
+                garden: 'open',
+                footway: crossing,
+                drive: 'front',
+                paving: 'gravel',
+              },
               3: {
                 ...end,
+                fences: gardenEnd([0, 38], [9.1, 38]),
                 wall: 'render:#ddd3bb',
-                rear: [5.2, 6.2, 'hip'],
+                rear: [5.4, 6.3, 'hip'],
                 garden: 'hedge',
                 drive: 'none',
               },
@@ -176,6 +216,7 @@ export default {
             each: {
               0: {
                 ...end,
+                fences: gardenEnd([-1.6, 39.1], [6.1, 39.1]),
                 wall: 'dash:#b39f7a',
                 rear: [5, 5.9, 'gable'],
                 garden: 'hedge',
@@ -192,6 +233,7 @@ export default {
               },
               1: {
                 ...middle,
+                fences: gardenEnd([0, 39.1], [6.1, 39.1]),
                 passage,
                 upper: 'render:#d9d5bb',
                 porch: 'canopy',
@@ -200,10 +242,10 @@ export default {
                 drive: 'front',
                 paving: 'gravel',
               },
-              2: { ...middle, garden: 'hedge', drive: 'none' },
+              2: { ...middle, fences: gardenEnd([0, 39.1], [6.1, 39.1]), garden: 'hedge', drive: 'none' },
               3: {
                 ...end,
-                rear: [5.2, 6.2, 'hip'],
+                rear: [5.4, 6.3, 'hip'],
                 walls: {
                   right: {
                     lower: [[0.1, 0.95, 1]],
@@ -225,6 +267,9 @@ export default {
                   ['fence', [8.56, 2.4], [8.56, 7.46], 1.8, red],
                   ['fence', [8.56, 7.46], [10.54, 7.46], 1.8, red],
                   ['fence', [10.54, 7.46], [10.54, 28.5], 1.8, red],
+                  ...gardenEnd([0, 39.1], [6.2, 39.1]),
+                  // Shrubs show over the boards all the way.
+                  ['hedge', [10.02, 8.1], [10.02, 28.3], 2.5],
                 ],
                 add: [
                   // The garage has its door to the east.

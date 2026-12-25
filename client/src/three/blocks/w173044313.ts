@@ -1,7 +1,7 @@
 import { rng } from '../../art/pixel'
 import { terrain } from '../kit'
 import { paintFlats } from '../regional/estateFlats'
-import { flatsHedge } from '../regional/lichfieldPlan'
+import { courts, flatsHedge, garageHedge } from '../regional/lichfieldPlan'
 import { bush, yew } from '../regional/newnhamPlanting'
 import type { BuildingDetail } from './types'
 
@@ -29,11 +29,20 @@ const model: BuildingDetail = {
       r = rng(173044313)
     terrain(k, () => {
       for (let i = 0; i < domes; i++) {
-        const t = (i + 0.5) / domes
+        // The end domes stay inside the ends of the solid.
+        const t = 0.15 + (0.7 * i) / (domes - 1)
         const x = a[0] + t * (b[0] - a[0]),
           z = a[1] + t * (b[1] - a[1])
         bush(k, r, x, z, deep * (0.98 + r(0.06)), h * (i ? 1 : 0.86), yew)
       }
+      const { at, long, deep: wide, h: high, turn } = garageHedge
+      // Close together, so that they grow into one round back.
+      for (const t of [-1, -0.5, 0, 0.5, 1]) {
+        const d = t * (long / 2 - wide / 2)
+        const [x, z] = [at[0] + d * Math.cos(turn), at[1] + d * Math.sin(turn)]
+        bush(k, r, x, z, wide * (t % 1 ? 1 : 0.94), high * (1 - 0.16 * t * t), yew)
+      }
+      for (const ring of courts.north) k.convexGround(ring, -0.012, 'asphalt:#8d8a85')
     })
     return true
   },
