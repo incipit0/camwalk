@@ -47,7 +47,14 @@ import { passengerEyeHeight } from './Characters'
 import type { HireFleetState } from './life/hireFleet'
 import { cameraArm, cameraRadius, sweepCamera } from './cameraArm'
 import { pipGazeRange, readPipGaze } from './pipGaze'
-import { canMoorByBank, puntAtRest, puntMode, togglePunt, updatePunt, type PuntMode } from './life/selfHire'
+import {
+  canMoorByBank,
+  puntMode,
+  puntReadyForShore,
+  togglePunt,
+  updatePunt,
+  type PuntMode,
+} from './life/selfHire'
 import { findPuntShore, shoreJumpPosition, shoreJumpSeconds } from './life/puntShore'
 import { cameraRoutes, onArrivalFrame } from './districtPlan'
 import {
@@ -819,7 +826,7 @@ export function Pilot(props: PilotProps) {
       }
     }
     if (p.seated && !p.punt) return
-    if (jump && p.punt && !p.punt.control && !p.seated && puntAtRest(p.punt, current.current.fleet)) {
+    if (jump && p.punt && !p.punt.control && !p.seated && puntReadyForShore(p.punt, current.current.fleet)) {
       const to = findPuntShore(world, rapier, p, player)
       if (to) {
         if (previous.current?.punt?.control) sendMove(p, now)
@@ -924,7 +931,7 @@ export function Pilot(props: PilotProps) {
     let mode: PuntMode = puntMode(p, props.fleet)
     const boat = p.punt
     let shoreAvailable = false
-    if (boat && !p.seated && puntAtRest(boat, props.fleet) && (!boat.control || mode === 'helm')) {
+    if (boat && !p.seated && puntReadyForShore(boat, props.fleet) && (!boat.control || mode === 'helm')) {
       const cached = shoreCheck.current
       if (cached?.boat === boat && cached.control === boat.control && cached.until > now) {
         shoreAvailable = cached.available

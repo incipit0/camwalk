@@ -105,9 +105,12 @@ export function puntMode(p: Pose, fleet?: HireFleetState) {
 
 export type PuntMode = ReturnType<typeof puntMode>
 
-export function puntAtRest(b: PuntPose, fleet?: HireFleetState) {
+export function puntReadyForShore(b: PuntPose, fleet?: HireFleetState) {
   const hull = fleet?.hulls[b.id]
-  return Math.abs(b.speed) <= 0.15 && (!hull?.driver || hull.driver === fleet?.me)
+  // Releasing the pole stops the hull in place. Passengers jump from a
+  // stopped punt, but the driver can tie up while still drifting alongside.
+  const speedLimit = b.control ? 0.75 : 0.15
+  return Math.abs(b.speed) <= speedLimit && (!hull?.driver || hull.driver === fleet?.me)
 }
 
 export function canMoorByBank(

@@ -122,7 +122,7 @@ Search the map for **Mill Lane self-hire punts**, **The Anchor self-hire punts**
 
 On the deck marked with arrows, press **E** or tap **Take control**. Hold **S** to back out of the berth and **W** to go forward. **A** pushes the stern left and turns the bow right. **D** pushes the stern right and turns the bow left. On a touchscreen, move the stick in the direction you want the stern to go. Aim for the middle of the arches. Your character lowers the pole automatically. Release control to let another player stand up, walk to the arrows and take over.
 
-To go ashore along the river, slow to a stop beside a low, reachable bank and choose **Moor & release**. Walk along the deck until **Jump ashore** appears, then press **Space**, **A / Cross**, or tap the jump button. You can also bring either end back to your home berth, choose **Moor & release** and walk onto the landing. Anyone still aboard can continue the trip. An empty punt stays where you left it for one minute, then returns home when the berth is clear.
+To go ashore along the river, slow down beside a low, reachable bank and choose **Moor & release** to stop the punt. Walk along the deck until **Jump ashore** appears, then press **Space**, **A / Cross**, or tap the jump button. You can also bring either end back to your home berth, choose **Moor & release** and walk onto the landing. Anyone still aboard can continue the trip. An empty punt stays where you left it for one minute, then returns home when the berth is clear.
 
 The mouse orbits around your character. **WASD** moves relative to the view. Your character faces the direction of travel and keeps that heading when you stop, so you can look at them from any angle. Auto-walk leaves the camera under your control, even around corners.
 

@@ -6,7 +6,7 @@ import { attachWalkSurfaces } from '../../tools/verification/walkSurfaces.mjs'
 import { isRiverGuard } from '../../client/src/three/CitySurface'
 import { hireFleet } from '../../client/src/three/life/hireFleet'
 import { findPuntShore, shoreJumpPosition } from '../../client/src/three/life/puntShore'
-import { canMoorByBank, togglePunt } from '../../client/src/three/life/selfHire'
+import { canMoorByBank, puntReadyForShore, togglePunt } from '../../client/src/three/life/selfHire'
 import { canFloat } from '../../client/src/three/life/puntWater'
 
 let world: R.World
@@ -55,6 +55,20 @@ test('Shore jumps clear the water guard while retaining physical fences and requ
   world.step()
   assert.equal(findPuntShore(world, R, takeoff), undefined)
   world.removeCollider(rail, false)
+})
+
+test('A slow glide along the west bank between Clare and Garret Hostel allows mooring', () => {
+  const bank = { x: -248.5, z: -171, yaw: 0 }
+  const punt = { ...bank, id: 0, control: true, phase: 0, stroke: 0, drive: 0, steer: 0, speed: 0.45, low: 0 }
+  const p: Pose = { ...bank, z: bank.z + 2.86, y: 0.4, pitch: 0, punt }
+  assert.ok(canFloat(bank.x, bank.z, bank.yaw))
+  assert.ok(canMoorByBank(p, punt, (from) => !!findPuntShore(world, R, from)))
+  assert.ok(puntReadyForShore(punt))
+  assert.ok(!puntReadyForShore({ ...punt, speed: 1.2 }))
+  assert.ok(!puntReadyForShore({ ...punt, control: false }))
+  togglePunt(p)
+  assert.equal(punt.speed, 0)
+  assert.equal(punt.z, bank.z)
 })
 
 test('The bow at Mill Lane can hop onto the original hire landing', () => {
