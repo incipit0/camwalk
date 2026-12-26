@@ -1,0 +1,19 @@
+{
+  "frontages": [
+    {
+      "name": "28th Cambridge Scout Hut",
+      "address": "Flamsteed Road, Cambridge CB1 3QU",
+      "source": "https://www.28thcambridgescouts.org.uk/group/scouthut.html",
+      "windows": "The group's 23 January 2019 description places the rebuilt hall on the right at the end of the road. It records a gate, front ramp and exits at both ends."
+    },
+    {
+      "name": "28th Cambridge (St John's) Scout Group",
+      "source": "https://www.cambridgescouts.org.uk/groups/28thcambridge/"
+    }
+  ],
+  "issues": [
+    "The regional height range gives a 4 m flat roof. The front is assumed to be the narrow north end across from the garages.",
+    "The frontage uses plain lettering. Materials, canopy, windows, gate position and side lights are estimates. The paved ramp is shown level with the path because its slope is unknown."
+  ],
+  "lastVerified": "2026-12-26"
+}

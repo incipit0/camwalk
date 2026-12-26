@@ -1,7 +1,9 @@
 import type { Feature, Vec2 } from '../../geo'
 import { region } from '../../geo/region'
 import { gateAxis, length, roadWidth } from '../roadPlan'
+import { pathJoints } from './pathJoints'
 import { unraised } from './places'
+import { residentialKerbs, type KerbFit } from './residentialKerbs'
 import { studies } from './streetStudies'
 
 type Point = [number, number, number]
@@ -54,6 +56,7 @@ function joint(points: Vec2[], i: number, profile?: Profile): Vec2 {
 const southWalk = region.roads.find((f) => f.id === 'w1421108253')!
 const northWalk = region.roads.find((f) => f.id === 'w48650737')!
 const walkJoint = joint([southWalk.points.at(-2)!, northWalk.points[0], northWalk.points[1]], 1)
+const pathEnds = pathJoints(region.roads, joint)
 export const riversideWalk = (f: Feature) => f.id === southWalk.id || f.id === northWalk.id
 
 // The walking surface over this reach is the uncut terrain. Place timber
@@ -93,8 +96,9 @@ export function roadSection(f: Feature, index: number, rail = false) {
     a = gate ? gateAxis[0] : points[index],
     b = points[index + 1]
   const profile = profiles.get(f)
-  const n = gate ? joint([gateAxis[1], a, b], 1) : joint(points, index, profile),
-    m = joint(points, index + 1, profile)
+  const path = rail || profile ? undefined : pathEnds.get(f)
+  const n = gate ? joint([gateAxis[1], a, b], 1) : (index === 0 && path?.start) || joint(points, index, profile)
+  const m = (index + 2 === points.length && path?.end) || joint(points, index + 1, profile)
   const d = length(points[index], b)
   const half = rail ? 1.83 : roadWidth(f) / 2
   const exit = exits[f.id]
@@ -117,28 +121,44 @@ export function roadSection(f: Feature, index: number, rail = false) {
   // carriageway between them, including the low crossing at Hooper St.
   const start = profile?.kerbs?.[index]
   const end = profile?.kerbs?.[index + 1]
+  if (!start && !end) return { point, d, half, exit, gate, taper: 0, fade: 0, bends: undefined }
   const fade = start && !end && profile.fade ? Math.min(1, profile.fade / d) : 0
-  const taper = !start && end ? 1 - clearance / d : fade
+  const taper = !start && (end?.[0] || end?.[1]) ? Math.max(0, 1 - clearance / d) : fade
+  // The offsets at a bend use the same mitre as the original section.
+  // Interpolate their displacement vectors, so the kerb between bends is
+  // straight even where the two end normals differ. A simple taper has
+  // one intermediate point at the original kerb.
+  function edge(t: number, left = 0, right = 0) {
+    const x = n[0] + t * (m[0] - n[0])
+    const z = n[1] + t * (m[1] - n[1])
+    return { t, left, right, x, z }
+  }
+  const interior =
+    profile?.bends?.[index]?.map(([s, l, r]) => edge(s / d, l, r)) ??
+    (taper > 0 && taper < 1 ? [edge(taper)] : undefined)
+  const row = [edge(0, start?.[0], start?.[1]), ...(interior ?? []), edge(1, end?.[0], end?.[1])]
   function shifted(t: number, r: number, h: number): Point {
+    let i = 1
+    while (i < row.length - 1 && t > row[i].t) i++
+    const a = row[i - 1],
+      b = row[i]
+    const k = (t - a.t) / (b.t - a.t)
     const p = point(t, r, h)
     const q = Math.max(0, Math.min(1, (r / half + 1) / 2))
-    const u = start ? (fade ? Math.max(0, 1 - t / fade) : 1 - t) * (start[0] + q * (start[1] - start[0])) : 0
-    const v = end ? (Math.max(0, t - taper) / (1 - taper)) * (end[0] + q * (end[1] - end[0])) : 0
-    p[0] += u * n[0] + v * m[0]
-    p[2] += u * n[1] + v * m[1]
+    const u = (1 - k) * (a.left + q * (a.right - a.left))
+    const v = k * (b.left + q * (b.right - b.left))
+    p[0] += u * a.x + v * b.x
+    p[2] += u * a.z + v * b.z
     return p
   }
-  return { point: start || end ? shifted : point, d, half, exit, gate, taper, fade }
+  return { point: shifted, d, half, exit, gate, taper, fade, bends: interior?.map((e) => e.t) }
 }
 
-type Profile = {
+type Profile = Partial<KerbFit> & {
   stations: number[]
   cuts: number[]
   before?: Vec2
   after?: Vec2
-  kerbs?: (Vec2 | undefined)[]
-  /** Metres from the first point where its kerbs are back in their usual line. */
-  fade?: number
 }
 // These footways lie behind a verge. Carry the walking height to the garden
 // line, 6.2 m from the axis in the lidar cited at roadWidth.
@@ -177,7 +197,7 @@ function streetProfiles() {
     if (unraised.has(f.id)) continue
     const stations = [0]
     for (let i = 1; i < points.length; i++) stations.push(stations[i - 1] + length(points[i - 1], points[i]))
-    profiles.set(f, { stations, cuts: [] })
+    profiles.set(f, { stations, cuts: [], ...residentialKerbs[f.id] })
   }
   for (const [f, profile] of profiles) {
     const { stations, cuts } = profile

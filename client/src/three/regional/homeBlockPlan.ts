@@ -950,6 +950,44 @@ function inset(runs: Run[], by: (run: Run) => number): Run[] | undefined {
   }
 }
 
+/** Cut the far opening of a drive through the block. */
+function passageExit(walls: Wall[], entry: Wall, o: Opening, out: Vec2) {
+  const cut = (wall: Wall, x: number, w: number) => {
+    wall.openings = wall.openings.filter((e) => e.low > o.top || Math.abs(e.x - x) > (e.w + w) / 2 + 0.1)
+    wall.openings.push({ ...o, x, w, letter: 'O', cell: [x - w / 2, x + w / 2] })
+  }
+  const half = o.w / 2
+  for (const wall of walls) {
+    if (wall.kind !== 'outer' || wall === entry) continue
+    const d = lengthOf(wall)
+    const [du, dv] = [(wall.q[0] - wall.p[0]) / d, (wall.q[1] - wall.p[1]) / d]
+    const x = (out[0] - wall.p[0]) * du + (out[1] - wall.p[1]) * dv
+    const off = Math.abs((out[0] - wall.p[0]) * dv - (out[1] - wall.p[1]) * du)
+    if (off > 0.3 || x < half || x > d - half) continue
+    return cut(wall, x, o.w)
+  }
+  // A survey point can fall inside the opening, as at Scholars Walk. Project
+  // both jambs onto the near-straight wall. Never cut just one side or turn
+  // a corner into an opening.
+  const d = lengthOf(entry)
+  const [u, v] = [(entry.p[0] - entry.q[0]) / d, (entry.p[1] - entry.q[1]) / d]
+  const across = ([x, y]: Vec2) => (x - out[0]) * u + (y - out[1]) * v
+  for (const a of walls) {
+    if (a.kind !== 'outer') continue
+    const x = across(a.q)
+    if (Math.abs(x) >= half || Math.abs((a.q[0] - out[0]) * v - (a.q[1] - out[1]) * u) > 0.3) continue
+    const b = walls.find((w) => w.kind === 'outer' && w.p[0] === a.q[0] && w.p[1] === a.q[1])
+    if (!b || across(a.p) > -half || across(b.q) < half) continue
+    const left = (x - across(a.p)) / lengthOf(a)
+    const right = (across(b.q) - x) / lengthOf(b)
+    if (left < 0.997 || right < 0.997) continue
+    const l = (half + x) / left
+    const r = (half - x) / right
+    cut(a, lengthOf(a) - l / 2, l)
+    return cut(b, r / 2, r)
+  }
+}
+
 const rect = ([l, r, f, b]: [number, number, number, number]): Vec2[] => [
   [l, f],
   [r, f],
@@ -1157,19 +1195,7 @@ export function planBlock([id, type, changes]: BlockRow, street: Feature[]): Blo
           if (o.letter === 'T') {
             deep = 2
             while (deep < 40 && within(beside(wall, o.x, -deep), outline)) deep += 0.05
-            const out = beside(wall, o.x, -deep - 0.05)
-            for (const other of main.walls) {
-              if (other.kind !== 'outer' || other === wall) continue
-              const d = lengthOf(other)
-              const [du, dv] = [(other.q[0] - other.p[0]) / d, (other.q[1] - other.p[1]) / d]
-              const x = (out[0] - other.p[0]) * du + (out[1] - other.p[1]) * dv
-              const off = Math.abs((out[0] - other.p[0]) * dv - (out[1] - other.p[1]) * du)
-              if (off > 0.3 || x < o.w / 2 || x > d - o.w / 2) continue
-              other.openings = other.openings.filter(
-                (e) => e.low > o.top || Math.abs(e.x - x) > (e.w + o.w) / 2 + 0.1
-              )
-              other.openings.push({ ...o, x, letter: 'O', cell: [x - o.w / 2, x + o.w / 2] })
-            }
+            passageExit(main.walls, wall, o, beside(wall, o.x, -deep - 0.05))
             o.deep = deep
             plan.paths.push({
               line: [beside(wall, o.x, 1.2), beside(wall, o.x, -deep - 1.2)].map((p) => toWorld(frame, p)),

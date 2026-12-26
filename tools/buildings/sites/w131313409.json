@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Chesterton Tower",
+      "address": "Chapel Street, Chesterton, Cambridge",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1331829",
+      "windows": "Two storeys of rubble with restored stone dressings. The council’s June 2009 appraisal identifies a north-east entrance, two octagonal turrets, a square projection and a half-hipped tile roof. https://democracy.cambridge.gov.uk/Data/Environment%20Scrutiny%20Committee/20090623/Agenda/Item%2017%20-%20CHESTERTON%20CONSERVATION%20AREA%20APPRAISAL_2.pdf#page=55. See also https://www.cambridge2000.com/cambridge2000/html/0006/P6191410.html."
+    }
+  ],
+  "issues": [
+    "Eaves and ridge follow the Environment Agency 2022 composite. The rectangular footprint omits the corner details, so their extent, the south position of the square projection, brick patches and glazing divisions are estimated. The camera stays by the Chapel Street entrance. No public access or current occupancy is assumed."
+  ]
+}

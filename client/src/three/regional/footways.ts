@@ -186,8 +186,11 @@ export function raisedFootway(
     band(start, clearance)
     prev = clearance
   }
-  // A kerb which returns to its line within the segment bends there.
-  const bends = section.fade ? [...knots, start + section.fade * d].sort((a, b) => a - b) : knots
+  // Split at the same bend as the asphalt, both entering a tight corner
+  // (Ravensworth Gardens) and returning to the usual line (Seymour Street).
+  const bends = section.bends
+    ? [...knots, ...section.bends.map((t) => start + t * d)].sort((a, b) => a - b)
+    : knots
   for (const s of bends)
     if (s > prev && s < stop) {
       band(prev, s)

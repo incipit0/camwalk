@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Wellbrook Way and terrace",
+      "address": "Girton Green, Wellbrook Way, Girton, Cambridge CB3 0GQ",
+      "source": "https://www.abbeyfieldengland.com/media/aprlpwlv/cambridge-girton-green_house-brochure-als-web.pdf#page=5",
+      "windows": "The operator’s brochure and existing Girton Green study place a low curved volume beside the street terrace. The surrounding railings, parasols and tables follow the view of 1 September 2012. https://www.geograph.org.uk/photo/3154159"
+    },
+    {
+      "name": "Garden side",
+      "address": "Girton Green, Wellbrook Way, Girton, Cambridge CB3 0GQ",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "Match the grey-green boards, dark frames and buff brick of the two ranges. The garden windows use higher sills. Their sizes and divisions are estimates."
+    }
+  ],
+  "issues": [
+    "One storey and seventeen wall facets from https://www.openstreetmap.org/way/375554315. Eaves at 4.4 m and crown at 6.7 m follow the Environment Agency 1 m survey fit. The flight date for this outline is unconfirmed.",
+    "The roof profile between the surveyed heights, metal colour, seams and glazed doors onto the terrace are estimates. The pavilion shares its public approach with the adjoining ranges."
+  ],
+  "lastVerified": "2026-12-26"
+}

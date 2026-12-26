@@ -1,0 +1,27 @@
+{
+  "frontages": [
+    {
+      "name": "Processional entrance, facing the south-west cemetery path",
+      "address": "Ascension Parish Burial Ground, 10 All Souls Lane, Cambridge CB3 0EA",
+      "source": "https://www.arct.cam.ac.uk/system/files/documents/Luke%20Jacob%20All%20Souls%20Chapel%20Cambridge.pdf",
+      "windows": "Luke Jacob, 6 April 2013, pp. 9–11 and plates 7–9. A rose set in thick plate tracery over a pointed doorway, both with red brick arches. Oak boarding and wrought iron hinges. A small hexagonal louvred belfry and lead spire stand on the right, without their former vane."
+    },
+    {
+      "name": "Long walls, vestry and former altar end",
+      "source": "https://www.arct.cam.ac.uk/system/files/documents/Luke%20Jacob%20All%20Souls%20Chapel%20Cambridge.pdf",
+      "windows": "The same 2013 survey describes irregular flint with limestone dressings, buttresses, diamond leading and staggered groups of one, two or three lights. The vestry has a square-headed pair and the east gable a three-light window. Crosses stand above both gables. The workshop conversion introduced four roof lights on the north slope and a stove flue near the vestry (pp. 13–14)."
+    },
+    {
+      "name": "Former Chapel of All Souls",
+      "source": "https://www.cambridge.gov.uk/media/5789/storeys-way-conservation-area-appraisal.pdf",
+      "windows": "Storey’s Way appraisal adopted 8 April 2008, section 6.4 and appendix 2. The trefoils, plate tracery and separate former sexton’s cottage are recorded. The chapel was in use as a workshop."
+    }
+  ],
+  "issues": [
+    "The entrance axis continues the mapped path w403327889. The camera is on this path and shows the exterior only.",
+    "The OSM outline is rectangular. The turret and vestry are represented at the corners and wall line, with estimates for their projection and height. Window order, tracery pattern and sizes, colours, roof details and buttress spacing are approximations.",
+    "The EA regional fit of 5.3 and 7.5 m is a range across the steep slopes. The model takes the ridge close to 7.5 m, with lower wall heads and a separate higher spire.",
+    "Construction date and attribution are uncertain. The council dates the chapel to about 1875. No active place of worship or public access to the workshop is assumed."
+  ],
+  "lastVerified": "2026-12-26"
+}

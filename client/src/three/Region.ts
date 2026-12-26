@@ -152,9 +152,13 @@ function ribbon(k: Kit, { f, index, rail, start }: Span) {
   if (turn) {
     band(-half, 0, y, asphalt)
     band(0, half, y, asphalt)
-  } else if (section.taper) {
-    band(-half, half, y, asphalt, 0, section.taper)
-    band(-half, half, y, asphalt, section.taper)
+  } else if (section.bends) {
+    let from = 0
+    for (const to of section.bends) {
+      band(-half, half, y, asphalt, from, to)
+      from = to
+    }
+    band(-half, half, y, asphalt, from)
   } else band(-half, half, f.id === 'w636422252' ? 0.003 : y, asphalt)
   if (jesus) {
     // Estimate the continuation to Malcolm Street from the western
