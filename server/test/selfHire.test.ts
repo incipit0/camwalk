@@ -19,11 +19,20 @@ const atGate = (offset = 0): Pose => ({
   yaw: yaw + Math.PI,
   pitch: 0,
 })
-function move(p: Pose, steps: number, forward = 0, turn = 0) {
+function move(p: Pose, steps: number, forward = 0, turn = 0, sprinting = false) {
   for (let i = 0; i < steps; i++) {
     const s = Math.sin(p.yaw),
       c = Math.cos(p.yaw)
-    updatePunt(p, 4 * (turn * c - forward * s), -4 * (turn * s + forward * c), forward, turn, 1 / 60)
+    updatePunt(
+      p,
+      4 * (turn * c - forward * s),
+      -4 * (turn * s + forward * c),
+      forward,
+      turn,
+      1 / 60,
+      undefined,
+      sprinting
+    )
   }
 }
 function board() {
@@ -102,6 +111,25 @@ test('A tap of S backs out and coasts, then W brings the bow back to the gate', 
   assert.equal(b.yaw, yaw)
   move(p, 225, 1)
   assert.equal(p.punt, undefined)
+})
+
+test('Sprinting boosts a driven punt stroke while held', () => {
+  const normal = board()
+  const sprint = structuredClone(normal)
+  move(sprint, 60, 0, 0, true)
+  assert.deepEqual(sprint, normal)
+
+  move(normal, 45, -1)
+  move(sprint, 45, -1, 0, true)
+  assert.ok(sprint.punt!.speed < normal.punt!.speed)
+  assert.ok(
+    Math.hypot(sprint.punt!.x - x, sprint.punt!.z - z) > Math.hypot(normal.punt!.x - x, normal.punt!.z - z)
+  )
+
+  const held = structuredClone(sprint)
+  move(sprint, 15, -1)
+  move(held, 15, -1, 0, true)
+  assert.ok(held.punt!.speed < sprint.punt!.speed)
 })
 
 test('The boarding lane clears seat backs and eases around the punter while preserving either seat choice', () => {

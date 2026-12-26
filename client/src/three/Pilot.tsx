@@ -702,7 +702,8 @@ export function Pilot(props: PilotProps) {
     }
     const f = paused ? 0 : held('KeyW') - held('KeyS') - pad.current.z - controls.z
     const s = paused ? 0 : held('KeyD') - held('KeyA') + pad.current.x + controls.x
-    const speed = walkingSpeed * (k.has('ShiftLeft') || k.has('ShiftRight') || controls.sprint ? 1.6 : 1)
+    const sprinting = k.has('ShiftLeft') || k.has('ShiftRight') || controls.sprint
+    const speed = walkingSpeed * (sprinting ? 1.6 : 1)
     const jump = !paused && (pad.current.jump || (controllerJump.current && 'variable'))
     const scale = speed / Math.max(1, Math.hypot(f, s))
     let dx = (s * Math.cos(p.yaw) - f * Math.sin(p.yaw)) * scale
@@ -840,7 +841,7 @@ export function Pilot(props: PilotProps) {
       }
     }
     if (p.punt || !guide.current) {
-      const state = updatePunt(p, dx, dz, f, s, world.timestep, current.current.fleet)
+      const state = updatePunt(p, dx, dz, f, s, world.timestep, current.current.fleet, sprinting)
       if (state) {
         if (state === 'boarded') {
           player.setEnabled(false)

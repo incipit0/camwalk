@@ -210,7 +210,15 @@ function clear(id: number, x: number, z: number, yaw: number, fleet?: HireFleetS
   return canFloat(x, z, yaw, id, fleet?.hulls, from) && !overlapsGuide(x, z, yaw)
 }
 
-function stroke(p: Pose, b: PuntPose, push: number, turn: number, dt: number, fleet?: HireFleetState) {
+function stroke(
+  p: Pose,
+  b: PuntPose,
+  push: number,
+  turn: number,
+  dt: number,
+  fleet: HireFleetState | undefined,
+  sprinting: boolean
+) {
   // Holding walk-forward while taking the pole must not nudge the bow
   // into the landing and close boarding for the next passenger.
   if (moored(b) && (bowFirst(b) ? push > 0 : push < 0)) push = 0
@@ -228,7 +236,9 @@ function stroke(p: Pose, b: PuntPose, push: number, turn: number, dt: number, fl
       b.drive = 0
     } else if (b.phase < 0.53) {
       const effort = Math.sin((Math.PI * b.phase) / 0.53)
-      b.speed += (b.drive > 0 ? 2.55 : -1.97) * effort * dt
+      const thrust = b.drive > 0 ? 2.55 : -1.97
+      const boost = sprinting && drive ? 1.8 : 1
+      b.speed += thrust * boost * effort * dt
     }
   }
   b.steer += (clamp(turn, -1, 1) - b.steer) * (1 - Math.exp(-10 * dt))
@@ -309,7 +319,8 @@ export function updatePunt(
   push: number,
   turn: number,
   dt: number,
-  fleet?: HireFleetState
+  fleet?: HireFleetState,
+  sprinting = false
 ) {
   const boarding = !p.punt
   const b = p.punt ?? board(p, dx, dz, fleet)
@@ -321,7 +332,7 @@ export function updatePunt(
     s = Math.sin(b.yaw)
   let x = starboard(p, b),
     z = aft(p, b)
-  if (b.control) stroke(p, b, push, turn, dt, fleet)
+  if (b.control) stroke(p, b, push, turn, dt, fleet, sprinting)
   else {
     const step = dt * Math.min(1, 1.95 / Math.hypot(dx, dz))
     const end = moored(b) ? (bowFirst(b) ? -1 : 1) : 0

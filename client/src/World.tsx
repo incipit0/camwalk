@@ -360,19 +360,21 @@ export function World({
                   )
                 ) : deck === 'launch' ? (
                   gamepadLayout ? (
-                    'Pull the left stick down to back out of the berth'
+                    'Pull the left stick down to back out · Hold RT / R2 to pole faster'
                   ) : (
                     <>
-                      <span>Hold S to back out of the berth</span>
+                      <span>Hold S to back out · Hold Shift to pole faster</span>
                       <span>Pull the stick down to back out of the berth</span>
                     </>
                   )
                 ) : deck === 'helm' || deck === 'moor' ? (
                   gamepadLayout ? (
-                    'Left stick up / down to pole · Left / right moves the stern'
+                    'Left stick up / down to pole · Left / right moves the stern · Hold RT / R2 to pole faster'
                   ) : (
                     <>
-                      <span>W forward · S reverse · A turns right · D turns left</span>
+                      <span>
+                        W forward · S reverse · A turns right · D turns left · Hold Shift to pole faster
+                      </span>
                       <span>Up / down to pole · Left / right moves the stern</span>
                     </>
                   )
