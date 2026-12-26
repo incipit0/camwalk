@@ -1,0 +1,32 @@
+{
+  "frontages": [
+    {
+      "name": "2 Thornton Way",
+      "address": "2 Thornton Way, Girton, Cambridge CB3 0NJ",
+      "source": "https://assets.eastwestrail.co.uk/public/MediaObjectFiles/d34371e0a7/Postcode-informaiton-2019-public-consultation.pdf#page=84",
+      "windows": "Cycle trade in the 2019 consultation address list and the 2023 Cambridge cycle map. The cycle display marks the south-west end. https://www.homerton.cam.ac.uk/sites/default/files/2023-08/cambridge-cycle-map-2023.pdf#page=1"
+    },
+    {
+      "name": "4 Thornton Way",
+      "address": "4 Thornton Way, Girton, Cambridge CB3 0NJ",
+      "source": "https://www.thebridalpixie.co.uk/contact",
+      "windows": "The bridal alterations studio lists No. 4 as its address. The garment display and hanger sign are illustrative."
+    },
+    {
+      "name": "6 Thornton Way",
+      "address": "6 Thornton Way, Girton, Cambridge CB3 0NJ",
+      "source": "https://assets.eastwestrail.co.uk/public/MediaObjectFiles/d34371e0a7/Postcode-informaiton-2019-public-consultation.pdf#page=85",
+      "windows": "A salon at No. 6 appears in the 2019 list and the salon's own contact details. Mirrors and shelves illustrate the use. https://www.plumtreehairandbeauty.co.uk/"
+    },
+    {
+      "name": "8 Thornton Way",
+      "address": "8 Thornton Way, Girton, Cambridge CB3 0NJ",
+      "source": "https://www.cqc.org.uk/location/1-19885403525",
+      "windows": "The dental practice was registered at No. 8 on 12 September 2024. Privacy glazing is estimated. https://girtondentalpractice.co.uk/contact/contact-clinic/ Keith Edkins locates the parade, flats and post box CB3 135 at TL4308 6083 on 10 August 2009. https://www.geograph.org.uk/photo/1436625"
+    }
+  ],
+  "issues": [
+    "The 2022 Environment Agency regional composite gives 8.6 m to the eaves and 10.5 m at the ridge. Roof form, materials, the stair enclosure and the two levels of upper windows are estimates.",
+    "The numbering follows OSM nodes n914755400, n1837454169, n1334904179 and n1837454161. Check shop divisions, door positions, forecourt layout and the return beside the small detached building. Displays are illustrative. Current occupants are unnamed."
+  ]
+}

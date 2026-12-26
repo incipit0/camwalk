@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Radio House",
+      "address": "St Andrew’s Road, Chesterton, Cambridge",
+      "source": "https://www.aukettswanke.com/projects/radio-house/",
+      "windows": "Aukett Swanke describe the retained barrel vaults, 1.8 m soffit rise, buff street brickwork and glazed double-height reception with a stair, polished concrete and steel lift cladding. The meadow side has curtain windows, shading fins, concrete piers and terracotta spandrels. The May 2022 Chesterton and Ferry Lane appraisal identifies the long former Pye building and its roof at §4.4.36. https://www.greatercambridgeplanning.org/media/5zpfllyt/chesterton-ferry-lane-conservation-area-appraisal-final-may-2022.pdf#page=22 The frontage photo shows young trees and a lawn. https://lateral.london/projects/radio-house/"
+    }
+  ],
+  "issues": [
+    "Ground plan follows the OSM outline. The EA 2022 regional composite gives 9 m to eaves and 11.6 m maximum, attributed to the screened plant. The bay count, position of the flat interval, return openings and palette are estimates. Entrance and rear steps use paths w1014904014 and w1396571307.",
+    "The reception layout, canopy lettering, forecourt paving and planting positions are estimates. The stair and lift are visible through the glass. The office interior remains private."
+  ]
+}

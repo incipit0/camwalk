@@ -1,0 +1,21 @@
+{
+  "frontages": [
+    {
+      "name": "Wellbrook Way approach",
+      "address": "Girton Green, Wellbrook Way, Girton, Cambridge CB3 0GQ",
+      "source": "https://www.openstreetmap.org/way/1369726243",
+      "windows": "One storey. A glazed door near the south-east end of the link meets the mapped path through the railings. Finishes continue the neighbouring Girton Green ranges."
+    },
+    {
+      "name": "Courtyard entrance",
+      "address": "Girton Green, Wellbrook Way, Girton, Cambridge CB3 0GQ",
+      "source": "https://www.abbeyfieldliving.org.uk/independent-living/girton-green-in-cambridge-at-cb3-0gq/",
+      "windows": "The courtyard walk comes back to the opposite side. The 2021 and 2024 garden views used in the existing Girton Green study inform the finishes. The glazing widths and canopy over the entrance are estimated."
+    }
+  ],
+  "issues": [
+    "The Environment Agency 1 m survey fit rises from 3 to 4.2 m, represented with a low glazed lantern. The roof shape and flight date for the link are unconfirmed.",
+    "Door centres follow the two OpenStreetMap paths. The returns behind the wing, window divisions and shelter depths have not been measured."
+  ],
+  "lastVerified": "2026-12-26"
+}

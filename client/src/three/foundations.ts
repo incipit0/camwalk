@@ -72,6 +72,9 @@ const entrances: Record<string, Vec2> = {
   w134995430: [1447.6, 511.1],
   w134995424: [1447.6, 511.1],
   w134995429: [1447.6, 511.1],
+  // Beagle Road. Use the shared door beside the drive (w1575582589).
+  // The long rear wing pulls the median below the passage by 0.64 m.
+  w1186053692: [-1146.76, -1994.59],
 }
 
 // Inferred ground floors in metres over the lower river. The DTM drops

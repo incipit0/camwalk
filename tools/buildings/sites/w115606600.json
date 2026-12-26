@@ -1,0 +1,14 @@
+{
+  "frontages": [
+    {
+      "name": "Pumping station chimney base and boiler annexe",
+      "address": "Cambridge Museum of Technology, Cheddars Lane, Cambridge CB5 8LD",
+      "source": "https://historicengland.org.uk/listing/the-list/list-entry/1006896",
+      "windows": "Historic England's 10 August 2026 amendment describes a square pedestal, recessed panels and red brick cornice. The adjoining boiler extension dates to 1923. The mapped chimney is a separate model under w115607786."
+    }
+  ],
+  "issues": [
+    "The cornice meets the start of the shaft taper, accounting for a 9 cm difference between their foundations. The roof, windows and eaves of the boiler extension are estimates. The flue is below ground. https://www.museumoftechnology.com/the-chimney"
+  ],
+  "lastVerified": "2026-12-26"
+}

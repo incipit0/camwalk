@@ -1,0 +1,23 @@
+{
+  "frontages": [
+    {
+      "name": "Wellbrook Way entrance",
+      "address": "William Collyn Community Centre, Wellbrook Way, Girton, Cambridge CB3 0GP",
+      "source": "https://www.girton-cambs.org.uk/wp-content/uploads/gpn/2019/GPN-2019-05.pdf#page=1",
+      "windows": "The May 2019 parish cover and the photograph on page 28 of the July 2021 edition show the grey metal vault, pale green front, brick base, red supports, lettering and entrance glazing. https://www.girton-cambs.org.uk/wp-content/uploads/2021/06/GPN-2021-07.pdf#page=28"
+    },
+    {
+      "name": "Gordon Hall and bowls terrace",
+      "address": "Wellbrook Way, Girton, Cambridge CB3 0GP",
+      "source": "https://williamcollyn.co.uk/facilities/",
+      "windows": "The operator gives a 17.5 by 9.5 m hall and glass doors to the terrace facing the bowls club. The May 2018 construction report shows the glulam beams and describes the metal and flat roof work. https://girton-cambs.org.uk/wp-content/uploads/gpn/2018/GPN-2018-05.pdf#page=27"
+    }
+  ],
+  "issues": [
+    "The postcode CB3 0GP follows the centre’s own facilities page. The mapped address uses CB3 0GL.",
+    "Building outline from OpenStreetMap. Eaves and crown use the Environment Agency regional 1 m survey fit of 3.2 and 6.3 m. The precise flight date is unconfirmed.",
+    "The orientation of the entrance return, span of the curved roof and extent of the flat roofs are estimates. The entrance sits back inside the mapped outline to keep the footway clear.",
+    "The November 2024 village site study suggests panels above the long elevation. Their count, window divisions, rooflights and service doors are estimated. https://www.girton-cambs.org.uk/wp-content/uploads/2024/11/Girton-Village-site-analysis-5-12.11.2024.pdf#page=12"
+  ],
+  "lastVerified": "2026-12-26"
+}

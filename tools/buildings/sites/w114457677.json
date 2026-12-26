@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "St Andrew’s Hall",
+      "address": "St Andrew’s Road, Cambridge CB4 1DH",
+      "source": "https://www.standrews-chesterton.org/wp-content/uploads/2022/04/Parish-Profile.pdf#page=9",
+      "windows": "The 2022 parish profile shows the hall with a covered entrance and large lights and dates the original building to 2005 and annexe to 2015. For the design and entrance arrangement see https://5thgenerationarchitecture.co.uk/st-andrews-hall/. Current name and community use from https://standrews-hall.co.uk/."
+    }
+  ],
+  "issues": [
+    "Footprint and entrance path follow the regional map. Eaves and ridge use the EA 2022 composite. Individual roof heights, wall tints, glazing divisions, lettering and forecourt are inferred."
+  ]
+}

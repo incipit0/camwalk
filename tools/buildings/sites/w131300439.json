@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "Chesterton Pavilion",
+      "address": "Chesterton Recreation Ground, off Church Street, Cambridge CB4 1ED",
+      "source": "https://cambridge.gov.uk/chesterton-pavilion-community-room",
+      "windows": "Planning application 18/0119/FUL documents the old changing range, asymmetric extension roof, weatherboards and sheltered terrace. The council's completed projects photograph (2022/23) shows the dark cladding and tiled roof. Patio doors face the pitches. https://democracy.cambridge.gov.uk/documents/s42404/180119FUL%20-%20Report.pdf https://www.cambridge.gov.uk/media/g5vjbaa3/examples-of-completed-s106-funded-projects-in-cambridge.pdf#page=15 https://www.cambridge.gov.uk/media/5nbdtdq1/chesterton-pavilion-information-for-event-organisers.pdf"
+    }
+  ],
+  "issues": [
+    "The EA 2022 regional composite has no height for this footprint. Roof heights, exact tile colour, shutters, rear openings, post and bay spacing are estimates fitted to the mapped footprint. The forecourt follows the terrain. The ramp and steps are simplified to maintain a continuous public approach."
+  ]
+}

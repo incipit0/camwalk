@@ -179,6 +179,8 @@ export type BlockOptions = RoofOptions & {
    * street is out of reach. `false` leaves them all out.
    */
   paths?: Vec2[][] | false
+  /** Cut the flags to meet across each turn of a continuous walk. */
+  mitrePaths?: boolean
 }
 
 export type BlockType =

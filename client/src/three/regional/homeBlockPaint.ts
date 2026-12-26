@@ -1088,6 +1088,30 @@ function solar(k: Kit, plan: BlockPlan, volume: Volume, ring: Vec2[], wanted: nu
     }
 }
 
+// Extend one edge and shorten the other by half the width times the tangent
+// of half the turn. Both runs then share a diagonal across the paving. Keep
+// square ends if the walk doubles back or a short run would fold over.
+function pathMitres(line: Vec2[], half: number) {
+  const cuts = [0]
+  for (let i = 1; i < line.length - 1; i++) {
+    const [a, b, c] = [line[i - 1], line[i], line[i + 1]]
+    const x = b[0] - a[0],
+      z = b[1] - a[1]
+    const u = c[0] - b[0],
+      v = c[1] - b[1]
+    const product = Math.hypot(x, z) * Math.hypot(u, v)
+    const span = product + x * u + z * v
+    if (span <= 0.5 * product) return
+    cuts.push((half * (x * v - z * u)) / span)
+  }
+  cuts.push(0)
+  for (let i = 1; i < line.length; i++) {
+    const d = lengthOf({ p: line[i - 1], q: line[i] })
+    if (d < 0.2 || d - Math.abs(cuts[i - 1] + cuts[i]) < 0.05) return
+  }
+  return cuts
+}
+
 export function paintBlockPlan(k: Kit, plan: BlockPlan) {
   const { frame, options, far, seed } = plan
   const yaw = Math.atan2(-frame.dz, frame.dx)
@@ -1108,15 +1132,18 @@ export function paintBlockPlan(k: Kit, plan: BlockPlan) {
     k.at(frame.x, 0, frame.z, yaw, () => {
       for (const { line, wide } of plan.paths) {
         const local = line.map((p) => toLocal(frame, p))
+        const cuts = options.mitrePaths && local.length > 2 ? pathMitres(local, wide / 2) : undefined
         for (let i = 1; i < local.length && wide; i++) {
           const run = { p: local[i - 1], q: local[i] }
           const long = lengthOf(run)
           if (long < 0.2) continue
+          const start = cuts?.[i - 1] ?? 0,
+            end = cuts?.[i] ?? 0
           const ring = [
-            beside(run, 0, wide / 2),
-            beside(run, long, wide / 2),
-            beside(run, long, -wide / 2),
-            beside(run, 0, -wide / 2),
+            beside(run, -start, wide / 2),
+            beside(run, long + end, wide / 2),
+            beside(run, long - end, -wide / 2),
+            beside(run, start, -wide / 2),
           ]
           k.convexGround(
             ring.map(([u, v]): Vec2 => [u, -v]),

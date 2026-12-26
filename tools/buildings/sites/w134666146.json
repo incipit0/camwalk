@@ -1,0 +1,29 @@
+{
+  "frontages": [
+    {
+      "name": "Cambridge and District Citizens Advice Bureau",
+      "address": "66 Devonshire Road, Cambridge CB1 2BL",
+      "source": "https://www.citizensadvice.org.uk/about-us/contact-us/local-citizens-advice/0014K000009EMIcQAO/"
+    },
+    {
+      "name": "Devonshire Road elevation",
+      "source": "https://www.geograph.org.uk/photo/2222888",
+      "windows": "The January 2011 view records the pale, two-storey office frontage and broad window openings after conversion."
+    },
+    {
+      "name": "Cambridge and District Citizens Advice",
+      "source": "https://www.geograph.org.uk/photo/8438744",
+      "windows": "A view looking northwest confirms the branch on Devonshire Road on 19 October 2026."
+    },
+    {
+      "name": "Former photographic works",
+      "source": "https://democracy.cambridge.gov.uk/Data/Planning/20030416/Agenda/C030037FP%2065%20Devonshire%20Road.pdf#page=1",
+      "windows": "Section 8.16 describes the flat roof and blind eastern wall next to no. 65 before conversion."
+    }
+  ],
+  "issues": [
+    "Address and public name checked against the Citizens Advice directory on 26 December 2026. The board uses plain lettering without a logo.",
+    "The roofline follows the regional height range. Window divisions, canopy, side and rear openings and rooftop plant are estimates."
+  ],
+  "lastVerified": "2026-12-26"
+}

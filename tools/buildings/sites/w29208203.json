@@ -1,0 +1,13 @@
+{
+  "frontages": [
+    {
+      "name": "157 Histon Road supermarkets",
+      "address": "157 Histon Road, Cambridge",
+      "source": "https://democracy.cambridge.gov.uk/documents/s51301/2001901S73%20-%20157%20Histon%20Road.pdf#page=1",
+      "windows": "The council report for 20/01901/S73 describes the retail site behind the houses. Section 1.1 of https://democracy.cambridge.gov.uk/documents/s25343/140505S73%20-%20Aldi%20planning%20report.pdf#page=1 places unit 2 north of unit 1. The customer frontage faces the petrol station to the east and the delivery court is to the west. See also https://www.geograph.org.uk/photo/5223131 from 2016 and https://www.geograph.org.uk/photo/6663627 from 2019. The gables and rendered finish follow OSM and the roof heights follow the EA 2022 regional composite."
+    }
+  ],
+  "issues": [
+    "The valley position, entrance canopies, loading doors and fascia colours are estimates. Current sign lettering is omitted."
+  ]
+}
